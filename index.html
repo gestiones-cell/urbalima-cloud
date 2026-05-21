@@ -1,0 +1,2747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Urbalima Cloud - Enterprise Edition</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root { --primary: #9b1b30; --secondary: #1e293b; --glass: rgba(255, 255, 255, 0.95); --accent: #2ecc71; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', sans-serif; background: url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop') no-repeat center center fixed; background-size: cover; min-height: 100vh; color: var(--secondary); overflow-x: hidden; }
+    body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, rgba(155, 27, 48, 0.35), rgba(30, 41, 59, 0.9)); z-index: -1; }
+    
+    .sidebar { width: 300px; height: 100vh; background: var(--glass); backdrop-filter: blur(15px); position: fixed; left: 0; top: 0; z-index: 100; box-shadow: 10px 0 40px rgba(0,0,0,0.15); display: flex; flex-direction: column; overflow-y: auto; }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    .sidebar-header { padding: 40px 24px; text-align: center; border-bottom: 1px solid rgba(0,0,0,0.05); }
+    .logo-box { width: 95px; height: 95px; background: #fff; margin: 0 auto 15px; border-radius: 22px; padding: 10px; box-shadow: 0 15px 30px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    
+    .menu-section { margin: 20px 0 5px; padding: 0 24px; font-size: 11px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px; }
+    .nav-item { padding: 16px 24px; border-radius: 15px; margin: 0 15px 8px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-weight: 700; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); color: #64748b; list-style:none; }
+    .nav-item:hover { background: rgba(155, 27, 48, 0.05); color: var(--primary); transform: translateX(5px); }
+    .nav-item.active { background: var(--primary); color: #fff; box-shadow: 0 10px 20px rgba(155, 27, 48, 0.2); }
+    .accordion-icon { transition: transform 0.3s; font-size: 10px; opacity: 0.7; }
+    .accordion-icon.open { transform: rotate(180deg); }
+    .sub-menu { padding-left: 15px; margin-top: 5px; }
+    .sub-item { 
+        display: flex; align-items: center; gap: 12px; padding: 12px 20px; 
+        border-radius: 15px; cursor: pointer; color: #64748b; font-size: 12px; font-weight: 800;
+        transition: all 0.3s; margin-bottom: 5px; margin: 0 15px 5px;
+    }
+    .sub-item i { font-size: 14px; width: 20px; text-align: center; }
+    .sub-item:hover { color: var(--primary); background: rgba(155, 27, 48, 0.05); }
+    .sub-item.active { 
+        background: linear-gradient(135deg, rgba(155, 27, 48, 0.1), rgba(255, 255, 255, 0.9));
+        color: var(--primary); 
+        box-shadow: 0 4px 12px rgba(155, 27, 48, 0.05);
+    }
+
+    .main-content { flex: 1; margin-left: 280px; padding: 50px; }
+    .section-pill { background: var(--primary); color: #fff; display: inline-flex; align-items: center; padding: 14px 40px; border-radius: 20px; margin-bottom: 45px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); }
+    .section-pill h1 { font-size: 22px; font-weight: 900; color: #fff !important; text-transform: uppercase; letter-spacing: 2px; }
+    
+    .card { background: var(--glass); backdrop-filter: blur(10px); border-radius: 30px; padding: 40px; border: 1px solid rgba(255,255,255,0.5); box-shadow: 0 30px 60px rgba(0,0,0,0.12); margin-bottom: 30px; }
+    .kpi-card { background: #fff; padding: 25px; border-radius: 22px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); text-align: center; border: 1px solid #f1f5f9; transition: transform 0.3s; }
+    .kpi-card:hover { transform: translateY(-5px); }
+    .kpi-val { font-size: 28px; font-weight: 900; color: var(--primary); margin-top: 5px; }
+    .kpi-label { font-size: 11px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+    
+    .btn-primary { background: var(--primary); color: #fff; border: none; padding: 20px 30px; border-radius: 18px; font-weight: 800; cursor: pointer; transition: all 0.3s; box-shadow: 0 15px 30px rgba(155, 27, 48, 0.2); width: 100%; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+    
+    input, select { width: 100%; padding: 18px; border-radius: 18px; border: 1px solid #e2e8f0; outline: none; background: #f8fafc; font-weight: 600; color: var(--secondary); transition: border 0.3s; text-transform: uppercase; }
+    input[type="password"] { text-transform: none; font-family: sans-serif; }
+    input:focus { border-color: var(--primary); background: #fff; }
+    label { font-size: 11px; font-weight: 900; color: var(--primary); margin-bottom: 10px; display: block; text-transform: uppercase; letter-spacing: 2px; }
+    
+    .week-group { margin-bottom: 40px; border-radius: 25px; overflow: hidden; background: #fff; border: 1px solid #f1f5f9; }
+    .week-header { background: #f8fafc; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; }
+    .week-title { font-weight: 900; color: var(--primary); font-size: 15px; }
+    .week-total { font-weight: 900; color: var(--secondary); background: #f1f5f9; padding: 8px 15px; border-radius: 10px; font-size: 14px; }
+    .hist-row { border-bottom: 1px solid #f8fafc; transition: background 0.2s; }
+    .hist-row:last-child { border: none; }
+    .hist-row:hover { background: #fff9f9; }
+    .btn-icon { width: 38px; height: 38px; border-radius: 12px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .btn-edit { background: #f1f5f9; color: #64748b; } .btn-edit:hover { background: #e2e8f0; color: var(--secondary); }
+    .btn-del { background: #fff1f2; color: #e11d48; } .btn-del:hover { background: #ffe4e6; transform: scale(1.1); }
+    
+    .spin { animation: fa-spin 1s infinite linear; }
+    .step-indicator { display: flex; gap: 10px; margin-bottom: 30px; justify-content: center; }
+    .step-dot { width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; transition: 0.3s; }
+    .step-dot.active { background: var(--primary); width: 30px; border-radius: 6px; }
+    
+    .login-card { width: 100%; max-width: 450px; background: var(--glass); backdrop-filter: blur(25px); border-radius: 40px; padding: 60px; text-align: center; box-shadow: 0 40px 100px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.5); }
+    
+    .toast {
+        position: fixed; bottom: 30px; right: 30px; z-index: 9999;
+        padding: 18px 30px; border-radius: 20px; background: var(--secondary); color: #fff;
+        box-shadow: 0 15px 45px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 15px;
+        font-weight: 800; font-size: 13px; letter-spacing: 0.5px;
+        animation: toast-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .toast.success { border-left: 5px solid #10b981; }
+    .toast.error { border-left: 5px solid #ef4444; }
+    @keyframes toast-in { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .login-overlay { 
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+        background: linear-gradient(135deg, rgba(155, 27, 48, 0.35), rgba(30, 41, 59, 0.9)); 
+        display: flex; align-items: center; justify-content: center; z-index: 2000; 
+    }
+    
+    .mobile-topbar { display: none; background: var(--glass); backdrop-filter: blur(15px); padding: 15px 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); position: fixed; top: 0; left: 0; right: 0; z-index: 90; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.5); }
+    .hamburger-btn { background: none; border: none; color: var(--primary); font-size: 24px; cursor: pointer; }
+    .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 95; backdrop-filter: blur(3px); }
+
+    @media (max-width: 1000px) and (min-width: 769px) { 
+        .sidebar { width: 95px; } 
+        .sidebar .nav-item span { display: none; } 
+        .main-content { margin-left: 95px; padding: 30px; } 
+        .logo-box { width: 60px; height: 60px; } 
+    }
+
+    @media (max-width: 768px) {
+        .mobile-topbar { display: flex; }
+        .sidebar { transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); width: 280px; z-index: 100; box-shadow: 20px 0 50px rgba(0,0,0,0.5); }
+        .sidebar.mobile-open { transform: translateX(0); }
+        .main-content { margin-left: 0; padding: 20px; padding-top: 90px; width: 100%; overflow-x: hidden; }
+        
+        div[style*="gridTemplateColumns"] { grid-template-columns: 1fr !important; }
+        .card { padding: 20px; border-radius: 20px; }
+        .section-pill { padding: 10px 20px; font-size: 14px; width: 100%; text-align: center; justify-content: center; margin-bottom: 25px; }
+        .section-pill h1 { font-size: 16px; }
+        table { font-size: 10px !important; }
+        th, td { padding: 8px !important; }
+    }
+
+    /* Utility Print Classes */
+    .print-only-inline { display: none !important; }
+    .no-print-inline { display: inline-block; }
+
+    /* ESTILOS PARA REPORTE PDF - PREMIUM CORPORATE STYLE */
+    @media print {
+        @page { size: A4 portrait; margin: 0.8cm 1.0cm; }
+        .sidebar, .nav-item, .btn-primary, .section-pill, .sub-menu, select, .no-print, .no-print-inline { display: none !important; }
+        .print-only-inline { display: inline-block !important; }
+        .main-content { margin-left: 0 !important; padding: 0 !important; width: 100% !important; }
+        
+        .card { 
+            border: none !important; 
+            box-shadow: none !important; 
+            backdrop-filter: none !important; 
+            background: #fff !important; 
+            padding: 0 !important; 
+            margin: 0 !important;
+            width: 100% !important;
+        }
+        body { 
+            background: #fff !important; 
+            color: #1e293b !important;
+            font-family: 'Outfit', 'Inter', sans-serif !important;
+            -webkit-print-color-adjust: exact !important; 
+            print-color-adjust: exact !important; 
+        }
+        body::before { display: none !important; }
+        
+        /* Table Layout for Print - Remove Scroll */
+        div[style*="max-height"], div[style*="maxHeight"] {
+            max-height: none !important;
+            overflow: visible !important;
+        }
+        
+        table { 
+            width: 100% !important;
+            font-size: 26px !important; /* Letras el triple de grandes */
+            border-collapse: collapse !important;
+            border: 2.5px solid #cbd5e1 !important; 
+            margin-top: 10px !important;
+            page-break-inside: auto;
+        }
+        tr {
+            page-break-inside: avoid !important;
+            page-break-after: auto !important;
+        }
+        thead {
+            display: table-header-group !important;
+        }
+        th { 
+            background-color: #9b1b30 !important; 
+            color: #ffffff !important; 
+            font-weight: 900 !important;
+            border: 2px solid #9b1b30 !important; 
+            padding: 12px 14px !important; 
+            text-transform: uppercase !important;
+            font-size: 26px !important; /* Letras el triple de grandes */
+            text-align: left !important;
+        }
+        th:first-child, td:first-child {
+            text-align: center !important;
+        }
+        td { 
+            border: 1.5px solid #cbd5e1 !important; 
+            padding: 12px 14px !important; 
+            vertical-align: middle !important;
+            background: transparent !important;
+            font-size: 24px !important; /* Letras el triple de grandes */
+        }
+        
+        /* Forzamos el tamaño de textos específicos dentro de la tabla */
+        td div, td span {
+            font-size: 24px !important;
+        }
+        td div[style*="font-size: 9px"], td div[style*="fontSize: 9"] {
+            font-size: 20px !important; /* Letras de pista de tareas triple de grande */
+        }
+        
+        /* Phase category row in printable sheet */
+        tr[style*="background: rgb(241, 245, 249)"] td, tr[style*="background:#f1f5f9"] td {
+            background-color: #f1f5f9 !important;
+            font-weight: 900 !important;
+            font-size: 28px !important;
+            padding: 14px 15px !important;
+        }
+        
+        /* Cabecera del PDF */
+        .print-header {
+            margin-bottom: 20px !important;
+        }
+        .print-header td {
+            font-size: 24px !important;
+        }
+        .print-header strong {
+            font-size: 22px !important;
+        }
+        .print-header div[style*="font-size: 18px"], .print-header div[style*="fontSize: 18"] {
+            font-size: 42px !important; /* Triple de grande */
+        }
+        
+        /* Metadata Técnica */
+        .print-header div[style*="font-size: 9px"], .print-header div[style*="fontSize: 9"] {
+            font-size: 22px !important; /* Triple de grande */
+        }
+        
+        /* Print Footer and Signatures */
+        .print-footer { 
+            display: flex !important; 
+            justify-content: space-between !important; 
+            margin-top: 80px !important; 
+            padding-top: 30px !important; 
+            border-top: none !important;
+            page-break-inside: avoid !important;
+        }
+        .signature-box { 
+            text-align: center !important; 
+            border-top: 2.5px solid #475569 !important; 
+            width: 30% !important; 
+            padding-top: 15px !important; 
+            font-size: 22px !important; /* Letras de firmas triple de grande */
+            font-weight: 900 !important; 
+            color: #1e293b !important;
+        }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+    const SUPABASE_URL = 'https://vepasxjwhcodvroopzqx.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_UUPj6ShuSJG9C6eNvRvXng_d3unKxiL';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const LOGO_URBALIMA = "logo.png";
+    const DISTRITOS = ["Miraflores","San Isidro","Santiago de Surco","San Borja","La Molina","Lince","Jesús María","Magdalena del Mar","Pueblo Libre","San Miguel","Chorrillos","Barranco","Surquillo","San Luis","Ate","La Victoria","Breña","Lima","Rimac","San Martín de Porres","Los Olivos","Independencia","Comas","Carabayllo","San Juan de Lurigancho","Santa Anita","El Agustino","San Juan de Miraflores","Villa Maria del Triunfo","Villa El Salvador","Lurín","Pachacámac"];
+
+    // Datos de respaldo por si falla la base de datos
+    
+const CUENTAS_DATA = [
+  {
+    "empresa": "LIMACOR INMOBILIARIA S.A.C.",
+    "ruc": "20563374404",
+    "banco": "BBVA",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0156-0100068299",
+    "cci": "011-156-000100068299-75"
+  },
+  {
+    "empresa": "LIMACOR INMOBILIARIA S.A.C.",
+    "ruc": "20563374404",
+    "banco": "BBVA",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0156-0100068302",
+    "cci": "011-156-000100068302-77"
+  },
+  {
+    "empresa": "LIMACOR INMOBILIARIA S.A.C.",
+    "ruc": "20563374404",
+    "banco": "IBK",
+    "moneda": "SOLES",
+    "tipo": "NEGOCIOS PJ",
+    "cuenta": "644-3001741556",
+    "cci": "003-644-003001741556-20"
+  },
+  {
+    "empresa": "LIMACOR INMOBILIARIA S.A.C.",
+    "ruc": "20563374404",
+    "banco": "IBK",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "041-3001500473",
+    "cci": "003-041-003001500473-19"
+  },
+  {
+    "empresa": "LIMACOR INMOBILIARIA S.A.C.",
+    "ruc": "20563374404",
+    "banco": "IBK",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "200-3001344053",
+    "cci": "003-200-003001344053-39"
+  },
+  {
+    "empresa": "LIMACOR INMOBILIARIA S.A.C.",
+    "ruc": "20563374404",
+    "banco": "IBK",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "041-3001500499",
+    "cci": "003-041-003001500499-14"
+  },
+  {
+    "empresa": "LIMACOR INMOBILIARIA S.A.C.",
+    "ruc": "20563374404",
+    "banco": "NACIÓN",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "00-003-209938",
+    "cci": ""
+  },
+  {
+    "empresa": "LIMAHOGAR INMOBILIARIA S.A.C.",
+    "ruc": "20602916732",
+    "banco": "BBVA",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0156-0100072369",
+    "cci": "011-156-000100072369-70"
+  },
+  {
+    "empresa": "LIMAHOGAR INMOBILIARIA S.A.C.",
+    "ruc": "20602916732",
+    "banco": "BBVA",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0123-0100098228",
+    "cci": "011-123-000100098228-78"
+  },
+  {
+    "empresa": "LIMAHOGAR INMOBILIARIA S.A.C.",
+    "ruc": "20602916732",
+    "banco": "NACIÓN",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "00-003-234886",
+    "cci": ""
+  },
+  {
+    "empresa": "LIMAHOGAR INMOBILIARIA S.A.C.",
+    "ruc": "20602916732",
+    "banco": "BANBIF",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "007000740612",
+    "cci": "03810010700074061249"
+  },
+  {
+    "empresa": "LIMAHOGAR INMOBILIARIA S.A.C.",
+    "ruc": "20602916732",
+    "banco": "BANBIF",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "007000740604",
+    "cci": "03810020700074060445"
+  },
+  {
+    "empresa": "LIMAHOGAR INMOBILIARIA S.A.C.",
+    "ruc": "20602916732",
+    "banco": "BANBIF",
+    "moneda": "SOLES",
+    "tipo": "RECAUDADORA",
+    "cuenta": "007900066255",
+    "cci": ""
+  },
+  {
+    "empresa": "LIMAHOGAR INMOBILIARIA S.A.C.",
+    "ruc": "20602916732",
+    "banco": "BANBIF",
+    "moneda": "DÓLARES",
+    "tipo": "RECAUDADORA",
+    "cuenta": "007900066254",
+    "cci": ""
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "BBVA",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0156-0100070382",
+    "cci": "011-156-000100070382-75"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "BBVA",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0156-0100070390",
+    "cci": "011-156-000100070390-78"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "IBK",
+    "moneda": "SOLES",
+    "tipo": "NEGOCIOS PJ",
+    "cuenta": "644-3001754330",
+    "cci": "003-644-003001754330-24"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "IBK",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "041-3001873415",
+    "cci": "003-041-003001873415-19"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "IBK",
+    "moneda": "DÓLARES",
+    "tipo": "NEGOCIOS PJ",
+    "cuenta": "644-3001754355",
+    "cci": "003-644-003001754355-21"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "IBK",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "041-3001873422",
+    "cci": "003-041-003001873422-15"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "NACIÓN",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "00-003-234894",
+    "cci": ""
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "BANBIF",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "007000706961",
+    "cci": "038-100-107000706961-42"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "BANBIF",
+    "moneda": "DÓLARES",
+    "tipo": "RECAUDADORA",
+    "cuenta": "007000706970",
+    "cci": "038-100-207000706970-42"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "BANBIF",
+    "moneda": "SOLES",
+    "tipo": "FIDEOMISO",
+    "cuenta": "00-7000717866",
+    "cci": ""
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "BANBIF",
+    "moneda": "SOLES",
+    "tipo": "FIDEOMISO",
+    "cuenta": "00-7000717874",
+    "cci": "038-100-107000717874-44"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "BANBIF",
+    "moneda": "SOLES",
+    "tipo": "FIDEOMISO",
+    "cuenta": "00-7000717882",
+    "cci": "038-100-107000717882-47"
+  },
+  {
+    "empresa": "MARINA PARK INMOBILIARIA S.A.C.",
+    "ruc": "20602979297",
+    "banco": "BANBIF",
+    "moneda": "SOLES",
+    "tipo": "RECAUDADORA",
+    "cuenta": "00-7900065774",
+    "cci": ""
+  },
+  {
+    "empresa": "URBACOR INMOBILIARIA S.A.C.",
+    "ruc": "20605787151",
+    "banco": "BBVA",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0357-0100048282",
+    "cci": "011-357-000100048282-16"
+  },
+  {
+    "empresa": "URBACOR INMOBILIARIA S.A.C.",
+    "ruc": "20605787151",
+    "banco": "BBVA",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0357-0100048290",
+    "cci": "011-357-000100048290-19"
+  },
+  {
+    "empresa": "URBACOR INMOBILIARIA S.A.C.",
+    "ruc": "20605787151",
+    "banco": "NACIÓN",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "00-046-307844",
+    "cci": ""
+  },
+  {
+    "empresa": "URBACOR INMOBILIARIA S.A.C.",
+    "ruc": "20605787151",
+    "banco": "BCP-FIDECOMISO",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "191-9870501-0-28",
+    "cci": "002 191009870501028 52"
+  },
+  {
+    "empresa": "URBACOR INMOBILIARIA S.A.C.",
+    "ruc": "20605787151",
+    "banco": "SBK",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0003842273",
+    "cci": "00917000000384227329"
+  },
+  {
+    "empresa": "URBACOR INMOBILIARIA S.A.C.",
+    "ruc": "20605787151",
+    "banco": "SBK",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0005241856",
+    "cci": "00917000000524185623"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "BBVA",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0380-0100037898",
+    "cci": "011-380-000100037898-32"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "BBVA",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0380-0100037782",
+    "cci": "011-380-000100037782-38"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "IBK",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "200-3001116531",
+    "cci": "003-200-003001116531-30"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "IBK",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "041-3001099027",
+    "cci": "003-041-003001099027-10"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "IBK",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "041-3001099034",
+    "cci": "003-041-003001099034-16"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "NACIÓN",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "00-003-145220",
+    "cci": ""
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "SBK",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "000-2281644",
+    "cci": "009-170-000002281644-21"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "SBK",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "000-5135916",
+    "cci": "009-170-000005135916-24"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "BCP-FIDECOMISO",
+    "moneda": "SOLES",
+    "tipo": "RECAUDADORA",
+    "cuenta": "191-9870517-0-89",
+    "cci": "002 191009870517089 56"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "BCP-FIDECOMISO",
+    "moneda": "DOLARES",
+    "tipo": "RECAUDADORA",
+    "cuenta": "191-9852237-1-53",
+    "cci": "002-191-009852237153-57"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "BCP-FIDECOMISO",
+    "moneda": "SOLES",
+    "tipo": "nan",
+    "cuenta": "191-9852236-1-43",
+    "cci": "00219100985223614359"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "BCP-FIDECOMISO",
+    "moneda": "DOLARES",
+    "tipo": "nan",
+    "cuenta": "191-9852237-1-53",
+    "cci": "00219100985223715357"
+  },
+  {
+    "empresa": "URBACOR INMOBILIARIA S.A.C.",
+    "ruc": "20605787151",
+    "banco": "BCP-FIDECOMISO",
+    "moneda": "DOLARES",
+    "tipo": "nan",
+    "cuenta": "191-9852234-1-23",
+    "cci": "00219100985223412353"
+  },
+  {
+    "empresa": "URBACOR INMOBILIARIA S.A.C.",
+    "ruc": "20605787151",
+    "banco": "BCP-FIDECOMISO",
+    "moneda": "DOLARES",
+    "tipo": "nan",
+    "cuenta": "191-9852235-1-33",
+    "cci": "00219100985223513351"
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "BANBIF",
+    "moneda": "EUROS",
+    "tipo": "CORRIENTE",
+    "cuenta": "008026717414",
+    "cci": ""
+  },
+  {
+    "empresa": "URBALIMA S.A.C.",
+    "ruc": "20550773393",
+    "banco": "BANBIF",
+    "moneda": "DOLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "007000735325",
+    "cci": "038-100-207000735325-44"
+  },
+  {
+    "empresa": "LIMAHOUSE INMOBILIARIA S.A.C",
+    "ruc": "20609104393",
+    "banco": "BBVA",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0123-0100098244",
+    "cci": "011 -123-000100098244-75"
+  },
+  {
+    "empresa": "LIMAHOUSE INMOBILIARIA S.A.C",
+    "ruc": "20609104393",
+    "banco": "BBVA",
+    "moneda": "DÓLARES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0123-0100098252",
+    "cci": "011-123-000100098252-78"
+  },
+  {
+    "empresa": "LIMAHOUSE INMOBILIARIA S.A.C",
+    "ruc": "20609104393",
+    "banco": "NACIÓN",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "00-003-329674",
+    "cci": ""
+  },
+  {
+    "empresa": "URBAHOUSE INMOBILIARIA S.A.C",
+    "ruc": "20609144913",
+    "banco": "BBVA",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "0011-0123-0100098260",
+    "cci": "011-123-000100098260-71"
+  },
+  {
+    "empresa": "URBAHOUSE INMOBILIARIA S.A.C",
+    "ruc": "20609144913",
+    "banco": "NACIÓN",
+    "moneda": "SOLES",
+    "tipo": "CORRIENTE",
+    "cuenta": "00-003-329682",
+    "cci": ""
+  }
+];
+
+const VENCIMIENTOS_LIC_DATA = [
+  {
+    "obra": "ASCEND",
+    "licencia": "RS. 0834-2024-SGLH-GDU-MSS",
+    "vencimiento": "2027-10-11"
+  },
+  {
+    "obra": "VISUM",
+    "licencia": "RS. 131-2024-12.2.0-SOPRI-GDUE/MSI",
+    "vencimiento": "2027-06-25"
+  },
+  {
+    "obra": "INSPIRIA",
+    "licencia": "RS. 1275-2024-SGOPR-GDU-MSDM",
+    "vencimiento": "2027-10-16"
+  },
+  {
+    "obra": "LUMEN",
+    "licencia": "RS. 00029-2026-MDL-GDU7SOPPUC",
+    "vencimiento": "2029-03-18"
+  },
+  {
+    "obra": "AQUARAMA",
+    "licencia": "RS. 473-2025-SGLEP-GDU/MM",
+    "vencimiento": "2028-12-17"
+  }
+];
+
+const VENCIMIENTOS_VIAS_DATA = [
+  {
+    "obra": "ASCEND",
+    "vencimiento": "2026-06-31"
+  },
+  {
+    "obra": "VISUM",
+    "vencimiento": "2026-09-30"
+  },
+  {
+    "obra": "INSPIRIA",
+    "vencimiento": "2026-08-31"
+  },
+  {
+    "obra": "LUMEN",
+    "vencimiento": "2026-11-11"
+  },
+  {
+    "obra": "AQUARAMA",
+    "vencimiento": "2027-05-15"
+  }
+];
+
+    const INFO_DATA_FALLBACK = [
+        { empresa: "URBALIMA SAC", ruc: "20550773393", sol_user: "HEAKOBOY", sol_pass: "VRB@2o24", dir_fiscal: "AV. SANTA CRUZ NRO. 381 MIRAFLORES", proyectos: [
+          { nombre: "CASTILLA 1", dir: "JR. CASTILLA 443, 445, 447 MAGDALENA DEL MAR" },
+          { nombre: "ASCEND", dir: "JR. MARGINAL DE LA SELVA 110-118 RESIDENCIAL HIGUERETA, SURCO" },
+          { nombre: "LUMEN", dir: "AV. DOS DE MAYO 131-135 LINCE / AV. DOS DEMAYO 141-147 SAN ISIDRO" }
+        ]},
+        { empresa: "LIMACOR INMOBILIARIA SAC", ruc: "20563374404", sol_user: "RUSIVEND", sol_pass: "VRB@2o24", dir_fiscal: "AV. SANTA CRUZ NRO. 381 MIRAFLORES", proyectos: [
+          { nombre: "ECOHOUSE", dir: "JR. CASTILLA 956 MAGDALENA DEL MAR" }
+        ]},
+        { empresa: "LIMAHOGAR INMOBILIARIA SAC", ruc: "20602916732", sol_user: "HEANGEWD", sol_pass: "VRB@2o24", dir_fiscal: "AV. SANTA CRUZ NRO. 381 MIRAFLORES", proyectos: [
+          { nombre: "TRIVENTO", dir: "CALLE ELEAZAR BLANCO LOTE 17 MZ N, URB COLMENARES PUEBLO LIBRE" }
+        ]},
+        { empresa: "MARINA PARK INMOBILIARIA SAC", ruc: "20602979297", sol_user: "EGALLAXI", sol_pass: "VRB@2o24", dir_fiscal: "AV. SANTA CRUZ NRO. 381 MIRAFLORES", proyectos: [
+          { nombre: "ECOPARK", dir: "CALLE HERNADO DE SOTO 224-226 URB MARANGA 4TA ETAPA, SAN MIGUEL" }
+        ]},
+        { empresa: "URBACOR INMOBILIARIA SAC", ruc: "20605787151", sol_user: "ELDUNROT", sol_pass: "VRB@2o24", dir_fiscal: "PZA. PADRE CONSTANCIO BOLLAR, 205 SAN ISIDRO", proyectos: [
+          { nombre: "INSPIRIA", dir: "AV. ANDRES RAZURI 243 SAN MIGUEL" }
+        ]},
+        { empresa: "URBAHOUSE INMOBILIARIA SAC", ruc: "20609144913", sol_user: "CUTERBIG", sol_pass: "VRB@2o24", dir_fiscal: "PZA. PADRE CONSTANCIO BOLLAR, 205 SAN ISIDRO", proyectos: [] },
+        { empresa: "LIMAHOUSE INMOBILIARIA SAC", ruc: "20609104393", sol_user: "PICKINCE", sol_pass: "VRB@2o24", dir_fiscal: "PZA. PADRE CONSTANCIO BOLLAR, 205 SAN ISIDRO", proyectos: [
+          { nombre: "VISUM", dir: "CALLE PLAZA PADRE CONSTANCIO BOLLAR 205-215 SAN ISIDRO" }
+        ]},
+        { empresa: "URBAHOME INMOBILIARIA SAC", ruc: "20610511105", sol_user: "FRONTRIS", sol_pass: "VRB@2o24", dir_fiscal: "AV. DEL PINAR NRO. 180 INT. 1201 URB. CHACARILLA DEL ESTANQUE, SURCO", proyectos: [] },
+        { empresa: "LIMAHOME INMOBILIARIA SAC", ruc: "20610507906", sol_user: "NETRATER", sol_pass: "VRB@2o24", dir_fiscal: "AV. DEL PINAR NRO. 180 INT. 1201 URB. CHACARILLA DEL ESTANQUE, SURCO", proyectos: [] }
+    ];
+
+    function App(){
+      const [view,setView]=useState("login"); 
+      const [perfiles,setPerfiles]=useState([]); 
+      const [empresas,setEmpresas]=useState([]);
+      const [current,setCurrent]=useState(null); 
+      const [loading,setLoading]=useState(true);
+      const [toast, setToast] = useState(null);
+      const [mainTab,setMainTab]=useState("inicio");
+      const [subTab,setSubTab]=useState("registro"); 
+      const [subTabPers, setSubTabPers]=useState("registro");
+      const [subTabInv, setSubTabInv]=useState("gestion");
+      const [viajes,setViajes]=useState([]); 
+      const [personal, setPersonal]=useState([]);
+      const [infoData, setInfoData] = useState([]);
+      const [showRegisterAdmin, setShowRegisterAdmin]=useState(false);
+      const [userToEdit, setUserToEdit]=useState(null);
+      const [showProfile, setShowProfile]=useState(false);
+      const chartRef = useRef(null); 
+      const chartInstance = useRef(null);
+      const [isEditingProfile, setIsEditingProfile] = useState(false);
+      const [profileForm, setProfileForm] = useState({});
+
+      const showToast = (msg, type='success') => {
+        setToast({ msg, type });
+        setTimeout(() => setToast(null), 3500);
+      };
+
+      const saveProfile = async () => {
+        const { error } = await supabaseClient.from('perfiles').update({
+            celular: profileForm.celular,
+            empresa_pertenece: profileForm.empresa_pertenece,
+            banco: profileForm.banco,
+            nro_cuenta: profileForm.nro_cuenta
+        }).eq('id', current.id);
+
+        if(error) {
+            showToast("Error al guardar perfil", "error");
+        } else {
+            showToast("Perfil actualizado correctamente");
+            setCurrent({...current, ...profileForm});
+            setIsEditingProfile(false);
+        }
+      };
+
+      const loadData = async () => { 
+        try {
+            const { data: p } = await supabaseClient.from('perfiles').select('*'); 
+            if(p) setPerfiles(p);
+
+            const { data: e } = await supabaseClient.from('empresas').select('*');
+            if(e) setEmpresas(e);
+
+            const { data: pers } = await supabaseClient.from('personal_obra').select('*').order('nombres', { ascending: true });
+            if(pers) setPersonal(pers);
+
+            const { data: info } = await supabaseClient.from('empresas_info').select('*').order('empresa');
+            const finalInfo = (info && info.length > 0) ? info : INFO_DATA_FALLBACK;
+            setInfoData(finalInfo);
+            
+            if(e) {
+                let mergedObras = [...e];
+                finalInfo.forEach(empresaInfo => {
+                    if(empresaInfo.proyectos) {
+                        empresaInfo.proyectos.forEach(proj => {
+                            if(proj.nombre && !mergedObras.find(o => o.nombre.toUpperCase() === proj.nombre.toUpperCase())) {
+                                mergedObras.push({ id: Date.now() + Math.random(), nombre: proj.nombre.toUpperCase(), codigo: proj.nombre.substring(0,3).toUpperCase() });
+                            }
+                        });
+                    }
+                });
+                setEmpresas(mergedObras);
+            }
+            
+        } catch (err) {
+            console.error("Error cargando datos:", err);
+            setInfoData(INFO_DATA_FALLBACK); // Respaldo ante error total
+        } finally {
+            setLoading(false);
+        }
+      };
+
+      const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+      useEffect(() => { loadData(); }, []);
+
+      const loadViajes = async (pid) => { 
+        const { data } = await supabaseClient.from('viajes').select('*').eq('perfilid', pid).order('fecha', { ascending: false }); 
+        setViajes(data || []); 
+      };
+
+      useEffect(() => {
+        if(mainTab === 'movilidades' && subTab === 'dashboard' && chartRef.current && viajes.length > 0) {
+          if(chartInstance.current) chartInstance.current.destroy();
+          const last7 = []; for(let i=6; i>=0; i--) { const d = new Date(); d.setDate(d.getDate()-i); last7.push(d.toISOString().split('T')[0]); }
+          const dataset = last7.map(date => viajes.filter(v => v.fecha === date).reduce((s,v) => s+v.monto, 0));
+          chartInstance.current = new Chart(chartRef.current, {
+            type: 'line',
+            data: { labels: last7.map(d => d.split('-')[2]), datasets: [{ label: 'Gasto S/', data: dataset, borderColor: '#9b1b30', backgroundColor: 'rgba(155, 27, 48, 0.1)', borderWidth: 4, fill: true, tension: 0.4, pointRadius: 5, pointBackgroundColor: '#9b1b30' }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.03)' } }, x: { grid: { display: false } } } }
+          });
+        }
+      }, [mainTab, subTab, viajes]);
+
+      const isAdmin = current && current.nombre && (current.nombre.toUpperCase().includes("VICTOR TORRES ARANDA") || current.id === 1);
+
+      const renderToast = () => toast && ( <div className={`toast ${toast.type}`}> <i className={`fas fa-${toast.type==='success'?'check-circle':'exclamation-circle'}`}></i> {toast.msg} </div> );
+
+      if(loading) return <div className="login-overlay"><div style={{textAlign:'center'}}><i className="fas fa-circle-notch spin" style={{fontSize:40, color:'#fff', marginBottom:20}}></i><h2 style={{color:"#fff", fontWeight:900, letterSpacing:2}}>URBALIMA CLOUD</h2></div></div>;
+      
+      if(view === "login") return (
+          <>
+            {renderToast()}
+            <LoginView perfiles={perfiles} showToast={showToast} onEnter={p=>{
+                const isUserAdmin = p.nombre && (p.nombre.toUpperCase().includes("VICTOR TORRES ARANDA") || p.id === 1);
+                const safeP = { 
+                    ...p, 
+                    perm_movilidades: p.perm_movilidades ?? true, 
+                    perm_inventario: p.perm_inventario ?? true, 
+                    perm_personal: p.perm_personal ?? true, 
+                    perm_gestion_obras: isUserAdmin ? true : (p.perm_gestion_obras ?? false) 
+                };
+                setCurrent(safeP); 
+                setProfileForm(safeP);
+                loadViajes(safeP.id); 
+                setMainTab("inicio");
+                setView("app");
+            }} onGoReg={()=>setView("register")}/>
+          </>
+      );
+
+      if(view === "register") return (
+          <>
+            {renderToast()}
+            <RegisterView perfiles={perfiles} showToast={showToast} onBack={()=>setView("login")} onOk={()=>{loadData(); setView("login");}}/>
+          </>
+      );
+
+      return (
+        <div style={{display:'flex'}}>
+          {renderToast()}
+          <datalist id="distritos">{DISTRITOS.map(d=><option key={d} value={d}/>)}</datalist>
+          
+          <div className="mobile-topbar">
+             <div style={{display:'flex', alignItems:'center', gap:10}}>
+                <img src={LOGO_URBALIMA} style={{height:35, borderRadius:8}} />
+                <span style={{fontWeight:900, color:'var(--primary)', letterSpacing:1}}>URBALIMA</span>
+             </div>
+             <button className="hamburger-btn" onClick={()=>setIsMobileMenuOpen(true)}><i className="fas fa-bars"></i></button>
+          </div>
+          
+          {isMobileMenuOpen && <div className="sidebar-overlay" style={{display:'block'}} onClick={()=>setIsMobileMenuOpen(false)}></div>}
+
+          <div className={`sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
+            <div className="sidebar-header"><div className="logo-box"><img src={LOGO_URBALIMA} style={{width:"100%"}}/></div><div style={{fontWeight:900,fontSize:18,color:"var(--primary)", letterSpacing:1}}>URBALIMA</div></div>
+            <div className="menu-section">Principal</div>
+            <div className={`nav-item ${mainTab==='inicio'?'active':''}`} onClick={()=>setMainTab('inicio')}><div style={{display:'flex', alignItems:'center', gap:15}}><i className="fas fa-home"></i><span>INICIO</span></div></div>
+            <div className="menu-section">Operaciones</div>
+            {current.perm_movilidades && (
+                <>
+                <div className={`nav-item ${mainTab==='movilidades'?'active':''}`} onClick={()=>setMainTab('movilidades')}>
+                    <div style={{display:'flex', alignItems:'center', gap:15}}><i className="fas fa-taxi"></i><span>MOVILIDADES</span></div>
+                    <i className={`fas fa-chevron-${mainTab==='movilidades'?'down':'right'}`} style={{fontSize:10}}></i>
+                </div>
+                {mainTab === 'movilidades' && (
+                    <div className="sub-menu">
+                        <div className={`sub-item ${subTab==='registro'?'active':''}`} onClick={()=>setSubTab('registro')}><i className="fas fa-plus-circle"></i><span>Nuevo Registro</span></div>
+                        <div className={`sub-item ${subTab==='dashboard'?'active':''}`} onClick={()=>setSubTab('dashboard')}><i className="fas fa-chart-pie"></i><span>Estadísticas</span></div>
+                        <div className={`sub-item ${subTab==='reporte'?'active':''}`} onClick={()=>setSubTab('reporte')}><i className="fas fa-file-invoice-dollar"></i><span>Reportes Excel</span></div>
+                        <div className={`sub-item ${subTab==='historial'?'active':''}`} onClick={()=>setSubTab('historial')}><i className="fas fa-history"></i><span>Historial</span></div>
+                    </div>
+                )}
+                </>
+            )}
+            {current.perm_inventario && (
+                <>
+                    <div className={`nav-item ${mainTab==='inventario'?'active':''}`} onClick={()=>setMainTab('inventario')}>
+                        <div style={{display:'flex', alignItems:'center', gap:15, flex:1}}><i className="fas fa-boxes"></i><span>INVENTARIO</span></div>
+                        <i className={`fas fa-chevron-down accordion-icon ${mainTab==='inventario'?'open':''}`}></i>
+                    </div>
+                    {mainTab === 'inventario' && (
+                        <div className="sub-menu">
+                            <div className={`sub-item ${subTabInv==='registro'?'active':''}`} onClick={()=>setSubTabInv('registro')}><i className="fas fa-plus-square"></i> <span>Registro de Ingreso</span></div>
+                            <div className={`sub-item ${subTabInv==='gestion'?'active':''}`} onClick={()=>setSubTabInv('gestion')}><i className="fas fa-list-check"></i> <span>Gestión de Activos</span></div>
+                        </div>
+                    )}
+                </>
+            )}
+            {current.perm_personal && (
+                <>
+                    <div className={`nav-item ${mainTab==='personal'?'active':''}`} onClick={()=>setMainTab('personal')}>
+                        <div style={{display:'flex', alignItems:'center', gap:15, flex:1}}><i className="fas fa-users-cog"></i><span>PERSONAL DE OBRA</span></div>
+                        <i className={`fas fa-chevron-down accordion-icon ${mainTab==='personal'?'open':''}`}></i>
+                    </div>
+                    {mainTab === 'personal' && (
+                        <div className="sub-menu">
+                            <div className={`sub-item ${subTabPers==='registro'?'active':''}`} onClick={()=>setSubTabPers('registro')}><i className="fas fa-id-card"></i> <span>Registro Urbalima</span></div>
+                            <div className={`sub-item ${subTabPers==='registro_contratistas'?'active':''}`} onClick={()=>setSubTabPers('registro_contratistas')}><i className="fas fa-users-cog"></i> <span>Registro Contratistas</span></div>
+                            <div className={`sub-item ${subTabPers==='dashboard'?'active':''}`} onClick={()=>setSubTabPers('dashboard')}><i className="fas fa-chart-line"></i> <span>Estadísticas Personal</span></div>
+                        </div>
+                    )}
+                </>
+            )}
+            
+            {current.perm_gestion_obras && (
+                <>
+                    <div className="menu-section">Gestión de Proyectos</div>
+                    <div className={`nav-item ${mainTab==='gestion_obras'?'active':''}`} onClick={()=>setMainTab('gestion_obras')}>
+                        <div style={{display:'flex', alignItems:'center', gap:15, flex:1}}><i className="fas fa-tasks"></i><span>GESTIÓN DE OBRAS</span></div>
+                    </div>
+                    {mainTab === 'gestion_obras' && (
+                        <div className="sub-menu">
+                            <div className="sub-item active"><i className="fas fa-flag-checkered"></i> <span>Inicio de Obra</span></div>
+                        </div>
+                    )}
+                </>
+            )}
+
+            {(isAdmin || (current.perm_info ?? true)) && (
+                <div className={`nav-item ${mainTab==='info'?'active':''}`} onClick={()=>setMainTab('info')}><div style={{display:'flex', alignItems:'center', gap:15}}><i className="fas fa-building"></i><span>INFO. EMPRESAS</span></div></div>
+            )}
+            {(isAdmin || (current.perm_docs ?? true)) && (
+                <div className={`nav-item ${mainTab==='docs_legales'?'active':''}`} onClick={()=>setMainTab('docs_legales')}><div style={{display:'flex', alignItems:'center', gap:15}}><i className="fas fa-folder-open"></i><span>DOCUMENTOS DE OBRA</span></div></div>
+            )}
+            {(isAdmin || (current.perm_docs ?? true)) && (
+                <>
+                    <div className="menu-section">Control y Alertas</div>
+                    <div className={`nav-item ${mainTab==='vencimientos'?'active':''}`} onClick={()=>setMainTab('vencimientos')}><div style={{display:'flex', alignItems:'center', gap:15}}><i className="fas fa-bell"></i><span>VENCIMIENTOS</span></div></div>
+                </>
+            )}
+            {isAdmin && (
+                <>
+                    <div className="menu-section">Control</div>
+                    <div className={`nav-item ${mainTab==='admin'?'active':''}`} onClick={()=>setMainTab('admin')}><div style={{display:'flex', alignItems:'center', gap:15}}><i className="fas fa-user-shield"></i><span>ADMINISTRACIÓN</span></div></div>
+                </>
+            )}
+            <div style={{marginTop:'auto', padding:25, borderTop:"1px solid rgba(0,0,0,0.05)", background:'rgba(0,0,0,0.02)'}}>
+              <div style={{fontSize:11, fontWeight:800, color:'#94a3b8', marginBottom:4}}>USUARIO ACTIVO</div>
+              <div style={{fontSize:14, fontWeight:900, color: "var(--secondary)", cursor:'pointer', display:'flex', alignItems:'center', gap:5}} onClick={()=>setShowProfile(true)} title="Ver mi perfil">{current ? current.nombre : ""} <i className="fas fa-info-circle" style={{fontSize:10, color:'#cbd5e1'}}></i></div>
+              <button onClick={()=>setView("login")} style={{background:"none", border:"none", color:"var(--primary)", fontWeight:900, fontSize:12, cursor:"pointer", marginTop:10, display:'flex', alignItems:'center', gap:8}}><i className="fas fa-sign-out-alt"></i> CERRAR SESIÓN</button>
+              <div style={{marginTop:20, fontSize:9, color:'#94a3b8', textAlign:'center', borderTop:'1px solid rgba(0,0,0,0.05)', paddingTop:15}}>
+                  &copy; {new Date().getFullYear()} Urbalima Cloud.<br/>
+                  Created by <strong>VictorTA</strong>
+              </div>
+            </div>
+          </div>
+          <div className="main-content">
+            {showProfile && (
+                <div style={{position:'fixed', top:0, left:0, right:0, bottom:0, background:'rgba(0,0,0,0.6)', zIndex:2000, display:'flex', alignItems:'center', justifyContent:'center', backdropFilter:'blur(5px)'}} onClick={()=>{setShowProfile(false); setIsEditingProfile(false);}}>
+                    <div className="card" style={{width:'90%', maxWidth:500, padding:40}} onClick={e=>e.stopPropagation()}>
+                        <div style={{textAlign:'center', marginBottom:30}}>
+                            <div style={{width:80, height:80, background:'var(--primary)', color:'#fff', borderRadius:25, display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 15px', fontSize:30}}><i className="fas fa-user-tie"></i></div>
+                            <h2 style={{fontWeight:900, color:'var(--secondary)'}}>{current.nombre}</h2>
+                            <p style={{fontSize:12, color:'#94a3b8', fontWeight:800, textTransform:'uppercase', marginTop:5}}>{current.cargo}</p>
+                        </div>
+                        
+                        {!isEditingProfile ? (
+                            <>
+                                <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, fontSize:13}}>
+                                    <div><label>DNI / USUARIO</label><div style={{fontWeight:800}}>{current.nrodoc || current.nroDoc}</div></div>
+                                    <div><label>OBRA ASIGNADA</label><div style={{fontWeight:800}}>{current.obra || 'NO ASIGNADA'}</div></div>
+                                    <div style={{gridColumn:'span 2'}}><label>EMPRESA A LA QUE PERTENECE</label><div style={{fontWeight:800}}>{current.empresa_pertenece || 'NO ESPECIFICADA'}</div></div>
+                                    <div><label>CELULAR</label><div style={{fontWeight:800, color:'var(--primary)'}}>{current.celular || 'NO REGISTRADO'}</div></div>
+                                    <div><label>BANCO</label><div style={{fontWeight:800}}>{current.banco || 'NO REGISTRADO'}</div></div>
+                                    <div style={{gridColumn:'span 2'}}><label>NÚMERO DE CUENTA</label><div style={{fontWeight:800, fontFamily:'monospace'}}>{current.nro_cuenta || 'NO REGISTRADO'}</div></div>
+                                </div>
+                                <div style={{display:'flex', gap:10, marginTop:40}}>
+                                    <button className="btn-secondary" style={{flex:1}} onClick={()=>setShowProfile(false)}>CERRAR</button>
+                                    <button className="btn-primary" style={{flex:1}} onClick={()=>setIsEditingProfile(true)}>EDITAR MI PERFIL</button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15}}>
+                                    <div style={{gridColumn:'span 2'}}><label>Empresa a la que pertenece</label><input value={profileForm.empresa_pertenece || ''} onChange={e=>setProfileForm({...profileForm, empresa_pertenece: e.target.value.toUpperCase()})} placeholder="Ej: URBAHOUSE INMOBILIARIA SAC"/></div>
+                                    <div style={{gridColumn:'span 2'}}><label>Nro. de Celular</label><input value={profileForm.celular || ''} onChange={e=>setProfileForm({...profileForm, celular: e.target.value})} placeholder="Ej: 999888777"/></div>
+                                    <div><label>Banco</label><input value={profileForm.banco || ''} onChange={e=>setProfileForm({...profileForm, banco: e.target.value.toUpperCase()})} placeholder="Ej: BCP / BBVA"/></div>
+                                    <div><label>Nro. de Cuenta</label><input value={profileForm.nro_cuenta || ''} onChange={e=>setProfileForm({...profileForm, nro_cuenta: e.target.value})} placeholder="000-000000-0-00"/></div>
+                                </div>
+                                <div style={{display:'flex', gap:10, marginTop:40}}>
+                                    <button className="btn-secondary" style={{flex:1}} onClick={()=>setIsEditingProfile(false)}>CANCELAR</button>
+                                    <button className="btn-primary" style={{flex:1}} onClick={saveProfile}>GUARDAR CAMBIOS</button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+            {mainTab !== 'inicio' && <div className="section-pill"><h1>{mainTab === 'movilidades' ? subTab.toUpperCase() : mainTab === 'info' ? 'INFORMACIÓN DE EMPRESAS' : mainTab.toUpperCase()}</h1></div>}
+            {mainTab === 'inicio' && <TabInicio user={current} empresas={empresas} personal={personal} infoData={infoData} setMainTab={setMainTab} isAdmin={isAdmin} />}
+            {mainTab === 'movilidades' && subTab === 'registro' && <TabRegistro user={current} empresas={empresas} onDone={()=>loadViajes(current.id)}/>}
+            {mainTab === 'movilidades' && subTab === 'dashboard' && <TabDashboard viajes={viajes} chartRef={chartRef}/>}
+            {mainTab === 'movilidades' && subTab === 'reporte' && <TabReporte user={current} viajes={viajes}/>}
+            {mainTab === 'movilidades' && subTab === 'historial' && <TabHistorial viajes={viajes} onReload={()=>loadViajes(current.id)} showToast={showToast}/>}
+            {mainTab === 'inventario' && <TabInventario user={current} empresas={empresas} isAdmin={isAdmin} currentSubTab={subTabInv} showToast={showToast}/>}
+            {mainTab === 'personal' && <TabPersonalObra user={current} empresas={empresas} personal={personal} infoData={infoData} onReload={loadData} isAdmin={isAdmin} currentSubTab={subTabPers} showToast={showToast}/>}
+            {mainTab === 'gestion_obras' && <TabInicioObra user={current} empresas={empresas} showToast={showToast}/>}
+            {mainTab === 'info' && <TabInfo data={infoData} isAdmin={isAdmin} onReload={loadData} showToast={showToast} />}
+            {mainTab === 'docs_legales' && <TabDocumentos user={current} empresas={empresas} showToast={showToast} isAdmin={isAdmin} />}
+            {mainTab === 'vencimientos' && <TabVencimientos />}
+            {mainTab === 'admin' && (
+                <>
+                    {(showRegisterAdmin || userToEdit) && <RegisterView onBack={()=>{setShowRegisterAdmin(false); setUserToEdit(null);}} onOk={()=>{loadData(); setShowRegisterAdmin(false); setUserToEdit(null);}} perfiles={perfiles} empresas={empresas} showToast={showToast} editData={userToEdit}/>}
+                    <TabAdmin onReload={loadData} perfiles={perfiles} setPerfiles={setPerfiles} empresas={empresas} showToast={showToast} onAdd={()=>setShowRegisterAdmin(true)} onEdit={u=>setUserToEdit(u)}/>
+                </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function TabVencimientos() {
+        const calculateDays = (dateStr) => {
+            if(!dateStr) return null;
+            const target = new Date(dateStr + "T00:00:00");
+            const now = new Date();
+            const diffTime = target - now;
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        };
+
+        const getStatusColor = (days) => {
+            if (days === null) return { bg: '#f1f5f9', color: '#64748b', text: 'Sin Fecha' };
+            if (days < 0) return { bg: '#fee2e2', color: '#ef4444', text: `Venció hace ${Math.abs(days)} días` };
+            if (days <= 60) return { bg: '#fee2e2', color: '#ef4444', text: `Faltan ${days} días` };
+            if (days <= 120) return { bg: '#fef3c7', color: '#f59e0b', text: `Faltan ${days} días` };
+            return { bg: '#dcfce3', color: '#22c55e', text: `Faltan ${days} días` };
+        };
+
+        const renderItems = (items) => (
+            <div style={{display:'flex', flexDirection:'column', gap:12}}>
+                {items.map((item, i) => {
+                    const days = calculateDays(item.vencimiento);
+                    const status = getStatusColor(days);
+                    return (
+                        <div key={i} style={{background:'#f8fafc', padding:15, borderRadius:10, borderLeft:`5px solid ${status.color}`}}>
+                            <div style={{fontSize:14, fontWeight:900, marginBottom:5, color:'var(--secondary)'}}>{item.obra}</div>
+                            {item.licencia && <div style={{fontSize:11, color:'#64748b', marginBottom:8}}>{item.licencia}</div>}
+                            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:item.licencia ? 0 : 5}}>
+                                <span style={{fontSize:11, fontWeight:700}}>{item.vencimiento ? item.vencimiento.split('-').reverse().join('/') : '-'}</span>
+                                <span style={{background:status.bg, color:status.color, padding:'4px 8px', borderRadius:20, fontSize:10, fontWeight:800}}>{status.text}</span>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        );
+
+        return (
+            <div>
+                <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(350px, 1fr))', gap:25}}>
+                    <div className="card">
+                        <h3 style={{marginBottom:15, color:'var(--primary)', fontWeight:900}}>LICENCIAS DE EDIFICACIÓN</h3>
+                        {typeof VENCIMIENTOS_LIC_DATA !== 'undefined' ? renderItems(VENCIMIENTOS_LIC_DATA) : <p>No data</p>}
+                    </div>
+
+                    <div className="card">
+                        <h3 style={{marginBottom:15, color:'var(--primary)', fontWeight:900}}>PERMISOS DE VÍAS</h3>
+                        {typeof VENCIMIENTOS_VIAS_DATA !== 'undefined' ? renderItems(VENCIMIENTOS_VIAS_DATA) : <p>No data</p>}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    function TabPersonalObra({user, empresas, personal, infoData, onReload, isAdmin, currentSubTab, showToast}) {
+        const [f, setF] = useState({apellido_paterno:"", apellido_materno:"", nombres:"", dni:"", fecha_ingreso: new Date().toISOString().split('T')[0], categoria:"PEON", obra:"", cargo:"VIGIA", cargo_otro:"", empresa_contratista:""});
+        const [search, setSearch] = useState("");
+        const [filtroObra, setFiltroObra] = useState("");
+        const [filtroEstado, setFiltroEstado] = useState("ACTIVO");
+        const [filtroContratista, setFiltroContratista] = useState("");
+        const [sortAlpha, setSortAlpha] = useState(false);
+        const [trasladoModal, setTrasladoModal] = useState(null);
+        const [destinoTraslado, setDestinoTraslado] = useState("");
+        const chartRefPers = useRef(null);
+        const chartRefCat = useRef(null);
+        const chartInstPers = useRef(null);
+        const chartInstCat = useRef(null);
+        useEffect(() => {
+            if(currentSubTab === "dashboard" && personal.length > 0) {
+                setTimeout(() => {
+                    if(!chartRefPers.current || !chartRefCat.current) return;
+                    if(chartInstPers.current) chartInstPers.current.destroy();
+                    const obraCounts = personal.reduce((acc, p) => { const ob = (p.obra||'').toUpperCase(); acc[ob] = (acc[ob]||0)+1; return acc; }, {});
+                    chartInstPers.current = new Chart(chartRefPers.current, { type: 'bar', data: { labels: Object.keys(obraCounts), datasets: [{ label: 'Personal', data: Object.values(obraCounts), backgroundColor: 'rgba(155, 27, 48, 0.8)', borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
+                    if(chartInstCat.current) chartInstCat.current.destroy();
+                    const catCounts = ['PEON', 'OFICIAL', 'OPERARIO', 'EMPLEADO'].map(cat => personal.filter(p => p.categoria === cat).length);
+                    chartInstCat.current = new Chart(chartRefCat.current, { type: 'doughnut', data: { labels: ['PEÓN', 'OFICIAL', 'OPERARIO', 'EMPLEADO'], datasets: [{ data: catCounts, backgroundColor: ['#9b1b30', '#1e293b', '#64748b', '#f59e0b'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '70%' } });
+                }, 100);
+            }
+        }, [currentSubTab, personal]);
+        const getAddress = (obraName) => { 
+            const source = (infoData && infoData.length > 0) ? infoData : INFO_DATA_FALLBACK;
+            for(const ent of source) { 
+                const proj = (ent.proyectos || []).find(p => p.nombre === (obraName||'').toUpperCase()); 
+                if(proj) return proj.dir; 
+            } 
+            return "DIRECCIÓN NO REGISTRADA"; 
+        };
+        let filtered = personal.filter(p => { 
+            const currentExpectedTipo = currentSubTab === 'registro_contratistas' ? 'CONTRATISTA' : 'URBALIMA';
+            const matchesTipo = currentSubTab === 'dashboard' ? true : (p.tipo || 'URBALIMA') === currentExpectedTipo;
+            const fullName = `${p.apellido_paterno} ${p.apellido_materno} ${p.nombres}`.toLowerCase(); 
+            const matchesSearch = fullName.includes(search.toLowerCase()) || p.dni.includes(search); 
+            const matchesObra = filtroObra ? (p.obra || "").toUpperCase() === (filtroObra || "").toUpperCase() : true; 
+            const matchesEstado = filtroEstado === "TODOS" ? true : p.estado === filtroEstado; 
+            const matchesContratista = currentSubTab === 'registro_contratistas' && filtroContratista ? (p.empresa_contratista || "").toUpperCase() === filtroContratista.toUpperCase() : true;
+            return matchesTipo && matchesSearch && matchesObra && matchesEstado && matchesContratista; 
+        });
+
+        if (sortAlpha) {
+            filtered.sort((a, b) => {
+                const nameA = `${a.apellido_paterno} ${a.apellido_materno} ${a.nombres}`.toLowerCase();
+                const nameB = `${b.apellido_paterno} ${b.apellido_materno} ${b.nombres}`.toLowerCase();
+                return nameA.localeCompare(nameB);
+            });
+        }
+
+        const download = () => {
+            try {
+                if(!filtered || filtered.length === 0) return showToast("No hay datos para exportar", "error");
+                
+                const wb = XLSX.utils.book_new();
+                const isContratistas = currentSubTab === 'registro_contratistas';
+                const header = isContratistas 
+                    ? ["EMPRESA CONTRATISTA", "APELLIDOS Y NOMBRES", "DNI", "FECHA INGRESO", "CARGO", "CATEGORÍA", "OBRA", "DIRECCIÓN", "ESTADO"]
+                    : ["APELLIDOS Y NOMBRES", "DNI", "FECHA INGRESO", "CARGO", "CATEGORÍA", "OBRA", "DIRECCIÓN", "ESTADO"];
+                const rows = filtered.map(p => {
+                    const rowData = [];
+                    if (isContratistas) {
+                        rowData.push((p.empresa_contratista || "").toUpperCase());
+                    }
+                    rowData.push(
+                        `${p.apellido_paterno || ""} ${p.apellido_materno || ""}, ${p.nombres || ""}`.toUpperCase(), 
+                        (p.dni || "").toUpperCase(), 
+                        (p.fecha_ingreso || "").toUpperCase(), 
+                        (p.cargo || "").toUpperCase(), 
+                        (p.categoria || "").toUpperCase(),
+                        (p.obra || '').toUpperCase(), 
+                        getAddress(p.obra).toUpperCase(),
+                        (p.estado || "").toUpperCase()
+                    );
+                    return rowData;
+                });
+
+                const data = [ 
+                    [isContratistas ? "REGISTRO DE SUBCONTRATISTAS - URBALIMA CLOUD" : "REGISTRO DE PERSONAL - URBALIMA CLOUD"], 
+                    [filtroObra ? `OBRA: ${filtroObra.toUpperCase()}` : "TODAS LAS OBRAS"], 
+                    [`FECHA REPORTE: ${new Date().toLocaleDateString()}`], 
+                    [], 
+                    header, 
+                    ...rows 
+                ];
+
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                
+                // ESTILOS
+                const border = { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} };
+                const center = { horizontal: "center", vertical: "center" };
+                const redFill = { fgColor: { rgb: "9B1B30" } };
+                const whiteFont = { color: { rgb: "FFFFFF" }, bold: true };
+
+                // Combinar celdas del título
+                const maxCol = isContratistas ? 8 : 7;
+                ws['!merges'] = [ { s:{r:0,c:0}, e:{r:0,c:maxCol} }, { s:{r:1,c:0}, e:{r:1,c:maxCol} }, { s:{r:2,c:0}, e:{r:2,c:maxCol} } ];
+
+                // Estilo Título Principal
+                ws['A1'].s = { font:{bold:true, sz:16, color:{rgb:"9B1B30"}}, alignment:center };
+                ws['A2'].s = { font:{bold:true, sz:12}, alignment:center };
+                ws['A3'].s = { font:{sz:10, color:{rgb:"64748B"}}, alignment:center };
+
+                // Estilo Cabecera de Tabla (Fila 5)
+                for(let C = 0; C <= maxCol; C++) {
+                    const addr = XLSX.utils.encode_cell({r:4, c:C});
+                    if(ws[addr]) {
+                        ws[addr].s = { fill:redFill, font:whiteFont, alignment:center, border:border };
+                    }
+                }
+
+                // Estilo para los datos y bordes
+                const range = XLSX.utils.decode_range(ws['!ref']);
+                for(let R = 5; R <= range.e.r; R++) {
+                    for(let C = 0; C <= maxCol; C++) {
+                        const addr = XLSX.utils.encode_cell({r:R, c:C});
+                        if(ws[addr]) {
+                            const isCenter = isContratistas ? (C === 2 || C === 5 || C === 8) : (C === 1 || C === 4 || C === 7);
+                            ws[addr].s = { border: border, font:{sz:10}, alignment: isCenter ? center : {vertical:"center"} };
+                        }
+                    }
+                }
+
+                // Anchos de columna
+                ws['!cols'] = isContratistas 
+                    ? [ {wch:25}, {wch:40}, {wch:12}, {wch:15}, {wch:20}, {wch:15}, {wch:20}, {wch:50}, {wch:12} ]
+                    : [ {wch:40}, {wch:12}, {wch:15}, {wch:20}, {wch:15}, {wch:20}, {wch:50}, {wch:12} ];
+
+                XLSX.utils.book_append_sheet(wb, ws, "Personal");
+                XLSX.writeFile(wb, `Personal_Urbalima_${new Date().toISOString().split('T')[0]}.xlsx`);
+                showToast("Excel Premium generado");
+            } catch (err) {
+                console.error("Excel Error:", err);
+                showToast("Error al generar Excel", "error");
+            }
+        };
+
+        useEffect(() => { if(!isAdmin && user.obra && !editingId) setF(prev => ({...prev, obra: user.obra})); }, [user, editingId]);
+        
+        const [editingId, setEditingId] = useState(null);
+
+        const loadToEdit = (p) => {
+            setF({
+                apellido_paterno: p.apellido_paterno || "",
+                apellido_materno: p.apellido_materno || "",
+                nombres: p.nombres || "",
+                dni: p.dni || "",
+                fecha_ingreso: p.fecha_ingreso || new Date().toISOString().split('T')[0],
+                categoria: p.categoria || "PEON",
+                obra: p.obra || "",
+                cargo: ['VIGIA','MONITOR','VIGILANTE','RIGUER','ALBAÑIL','MAESTRO DE OBRA'].includes(p.cargo) ? p.cargo : 'OTRO',
+                cargo_otro: ['VIGIA','MONITOR','VIGILANTE','RIGUER','ALBAÑIL','MAESTRO DE OBRA'].includes(p.cargo) ? "" : p.cargo,
+                empresa_contratista: p.empresa_contratista || ""
+            });
+            setEditingId(p.id);
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        };
+
+        const cancelEdit = () => {
+            setEditingId(null);
+            setF({apellido_paterno:"", apellido_materno:"", nombres:"", dni:"", fecha_ingreso: new Date().toISOString().split('T')[0], categoria:"PEON", obra: (!isAdmin && user.obra) ? user.obra : "", cargo:"VIGIA", cargo_otro:"", empresa_contratista:""});
+        };
+
+        const save = async () => {
+            if(!f.apellido_paterno || !f.apellido_materno || !f.nombres || !f.dni || !f.obra) return showToast("Faltan datos obligatorios", "error");
+            if(currentSubTab === 'registro_contratistas' && !f.empresa_contratista) return showToast("Falta indicar Empresa Contratista", "error");
+            
+            const finalCargo = f.cargo === "OTRO" ? (f.cargo_otro ? f.cargo_otro.toUpperCase() : "OTRO") : f.cargo;
+            const finalTipo = currentSubTab === 'registro_contratistas' ? 'CONTRATISTA' : 'URBALIMA';
+            const finalEmpresa = currentSubTab === 'registro_contratistas' ? f.empresa_contratista.toUpperCase() : '';
+
+            if (editingId) {
+                const { error } = await supabaseClient.from('personal_obra').update({ 
+                    apellido_paterno: f.apellido_paterno.toUpperCase(), 
+                    apellido_materno: f.apellido_materno.toUpperCase(), 
+                    nombres: f.nombres.toUpperCase(), 
+                    dni: f.dni, 
+                    fecha_ingreso: f.fecha_ingreso, 
+                    categoria: f.categoria, 
+                    obra: f.obra, 
+                    cargo: finalCargo,
+                    tipo: finalTipo,
+                    empresa_contratista: finalEmpresa
+                }).eq('id', editingId);
+                
+                if(error) showToast("Error: " + error.message, "error");
+                else { showToast("Personal actualizado exitosamente"); cancelEdit(); onReload(); }
+            } else {
+                const { error } = await supabaseClient.from('personal_obra').insert([{ 
+                    apellido_paterno: f.apellido_paterno.toUpperCase(), 
+                    apellido_materno: f.apellido_materno.toUpperCase(), 
+                    nombres: f.nombres.toUpperCase(), 
+                    dni: f.dni, 
+                    fecha_ingreso: f.fecha_ingreso, 
+                    categoria: f.categoria, 
+                    obra: f.obra, 
+                    cargo: finalCargo, 
+                    estado: 'ACTIVO',
+                    tipo: finalTipo,
+                    empresa_contratista: finalEmpresa
+                }]);
+                if(error) showToast("Error: " + error.message, "error");
+                else { showToast("Personal registrado exitosamente"); cancelEdit(); onReload(); }
+            }
+        };
+
+        const toggleEstado = async (id, currentStatus) => {
+            if(!id) return showToast("Error: ID de trabajador no encontrado", "error");
+            const newStatus = currentStatus === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+            const { error } = await supabaseClient.from('personal_obra').update({ estado: newStatus }).eq('id', id);
+            if(error) showToast("Error: " + error.message, "error");
+            else { showToast(`Personal marcado como ${newStatus}`); onReload(); }
+        };
+
+        const deletePers = async (id, name) => { 
+            if(confirm(`¿Eliminar permanentemente a ${name}?`)) { 
+                const { error } = await supabaseClient.from('personal_obra').delete().eq('id', id); 
+                if(error) showToast("Error: " + error.message, "error");
+                else { showToast("Registro eliminado"); onReload(); }
+            } 
+        };
+
+        const confirmarTraslado = async () => {
+            if(!destinoTraslado) return showToast("Selecciona destino", "error");
+            const obraDestino = empresas[parseInt(destinoTraslado)].nombre;
+            const { error } = await supabaseClient.from('personal_obra').update({ obra: obraDestino }).eq('id', trasladoModal.id);
+            if(error) showToast("Error al trasladar: " + error.message, "error");
+            else { showToast(`Personal trasladado a ${obraDestino}`); setTrasladoModal(null); setDestinoTraslado(""); onReload(); }
+        };
+
+        return (
+            <div>
+                {(currentSubTab === 'registro' || currentSubTab === 'registro_contratistas') && (
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1.5fr', gap:30}}>
+                        <div className="card">
+                            <label style={{color: editingId ? 'var(--primary)' : 'var(--secondary)'}}><i className={`fas fa-${editingId ? 'edit' : 'user-plus'}`}></i> {editingId ? "EDITAR REGISTRO" : (currentSubTab === 'registro' ? "REGISTRAR PERSONAL URBALIMA" : "REGISTRAR SUBCONTRATISTA")}</label>
+                            <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15, marginTop:15}}>
+                                {currentSubTab === 'registro_contratistas' && (
+                                    <div style={{gridColumn:'span 2'}}><label>Empresa Contratista</label><input value={f.empresa_contratista} onChange={e=>setF({...f, empresa_contratista:e.target.value})} placeholder="Ej: LIMACOR..."/></div>
+                                )}
+                                <div style={{gridColumn:'span 2'}}><label>Apellido Paterno</label><input value={f.apellido_paterno} onChange={e=>setF({...f, apellido_paterno:e.target.value})}/></div>
+                                <div style={{gridColumn:'span 2'}}><label>Apellido Materno</label><input value={f.apellido_materno} onChange={e=>setF({...f, apellido_materno:e.target.value})}/></div>
+                                <div style={{gridColumn:'span 2'}}><label>Nombres</label><input value={f.nombres} onChange={e=>setF({...f, nombres:e.target.value})}/></div>
+                                <div><label>DNI</label><input type="text" maxLength={8} value={f.dni} onChange={e=>setF({...f, dni:e.target.value.replace(/\D/g,'')})}/></div>
+                                <div><label>Fecha Ingreso</label><input type="date" value={f.fecha_ingreso} onChange={e=>setF({...f, fecha_ingreso:e.target.value})}/></div>
+                                <div><label>Categoría</label><select value={f.categoria} onChange={e=>setF({...f, categoria:e.target.value})}><option>PEON</option><option>OFICIAL</option><option>OPERARIO</option><option>EMPLEADO</option></select></div>
+                                <div><label>Obra</label><select value={f.obra} onChange={e=>setF({...f, obra:e.target.value})} disabled={!isAdmin}><option value="">Elegir...</option>{empresas.map(e=><option key={e.id} value={e.nombre}>{e.nombre.toUpperCase()}</option>)}</select></div>
+                                <div style={{gridColumn:'span 2'}}><label>Cargo</label><select value={f.cargo} onChange={e=>setF({...f, cargo:e.target.value})}><option>VIGIA</option><option>MONITOR</option><option>VIGILANTE</option><option>RIGUER</option><option>ALBAÑIL</option><option>MAESTRO DE OBRA</option><option value="OTRO">OTRO (ESPECIFICAR...)</option></select></div>
+                                {f.cargo === "OTRO" && <div style={{gridColumn:'span 2'}}><label>Escribir Cargo Nuevo</label><input value={f.cargo_otro} onChange={e=>setF({...f, cargo_otro:e.target.value})} placeholder="Ej: ELECTRICISTA..."/></div>}
+                            </div>
+                            <div style={{display:'flex', gap:10, marginTop:30}}>
+                                <button className="btn-primary" style={{flex:1, background: editingId ? '#10b981' : 'var(--primary)'}} onClick={save}>{editingId ? "ACTUALIZAR REGISTRO" : "GUARDAR REGISTRO"}</button>
+                                {editingId && <button className="btn-secondary" style={{padding:'10px 20px', width:'auto'}} onClick={cancelEdit}>CANCELAR</button>}
+                            </div>
+                        </div>
+                        <div className="card">
+                            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20}}><label>{currentSubTab === 'registro' ? "LISTADO DE PERSONAL URBALIMA" : "LISTADO DE SUBCONTRATISTAS"}</label><button onClick={download} style={{background:'#10b981', color:'#fff', border:'none', padding:'8px 15px', borderRadius:10, fontSize:10, fontWeight:900, cursor:'pointer', display:'flex', alignItems:'center', gap:8}}><i className="fas fa-file-excel"></i> EXPORTAR EXCEL</button></div>
+                            <div style={{display:'flex', gap:10, marginBottom:20}}><input type="text" placeholder="Buscar..." value={search} onChange={e=>setSearch(e.target.value)} style={{flex:1}}/><select value={filtroObra} onChange={e=>setFiltroObra(e.target.value)} style={{width:130}}><option value="">Todas Obras</option>{empresas.map(e=><option key={e.id} value={e.nombre}>{e.nombre.toUpperCase()}</option>)}</select>{currentSubTab === 'registro_contratistas' && <select value={filtroContratista} onChange={e=>setFiltroContratista(e.target.value)} style={{width:170}}><option value="">Todos los Contratistas</option>{[...new Set(personal.filter(p => p.tipo === 'CONTRATISTA' && p.empresa_contratista).map(p => p.empresa_contratista.toUpperCase()))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select>}<select value={filtroEstado} onChange={e=>setFiltroEstado(e.target.value)} style={{width:110}}><option value="ACTIVO">ACTIVOS</option><option value="INACTIVO">BAJAS</option><option value="TODOS">TODOS</option></select></div>
+                            <div style={{overflowY:'auto', maxHeight:500}}>
+                                <table style={{width:'100%', borderCollapse:'collapse', fontSize:12}}>
+                                    <thead style={{background:'#f8fafc', position:'sticky', top:0, zIndex:10}}><tr><th style={{padding:12, textAlign:'left'}}><div style={{display:'flex', alignItems:'center', gap:8}}>Personal <button onClick={() => setSortAlpha(!sortAlpha)} style={{background:'none', border:'none', cursor:'pointer', color: sortAlpha ? 'var(--primary)' : '#94a3b8', padding:0}} title="Ordenar Alfabéticamente"><i className={`fas fa-sort-alpha-${sortAlpha ? 'down' : 'up'}`}></i></button></div></th>{currentSubTab === 'registro_contratistas' && <th style={{padding:12, textAlign:'left'}}>Contratista</th>}<th style={{padding:12, textAlign:'left'}}>Obra / Cargo</th><th style={{padding:12, textAlign:'left'}}>Cat.</th><th style={{padding:12, textAlign:'center'}}>Acción</th></tr></thead>
+                                    <tbody>
+                                        {filtered.map(p => (
+                                            <tr key={p.id} style={{borderBottom:'1px solid #f1f5f9'}}>
+                                                <td style={{padding:12}}><div style={{fontWeight:800}}>{p.apellido_paterno} {p.apellido_materno}, {p.nombres}</div><div style={{fontSize:10, color:'#94a3b8', fontWeight:700}}>DNI: {p.dni} · ING: {p.fecha_ingreso}</div></td>
+                                                {currentSubTab === 'registro_contratistas' && <td style={{padding:12}}><div style={{fontWeight:800, color:'#10b981', fontSize:11}}><i className="fas fa-handshake" style={{marginRight:5}}></i>{p.empresa_contratista || '-'}</div></td>}
+                                                <td style={{padding:12}}><div style={{fontWeight:800, color:'var(--primary)'}}>{(p.obra||'').toUpperCase()}</div><div style={{fontSize:10, fontWeight:800, color:'var(--secondary)'}}>{p.cargo}</div></td>
+                                                <td style={{padding:12}}><span style={{background:'#f1f5f9', padding:'4px 8px', borderRadius:6, fontWeight:900, fontSize:9}}>{p.categoria}</span></td>
+                                                <td style={{padding:12, textAlign:'center'}}><div style={{display:'flex', gap:8, justifyContent:'center'}}>{(isAdmin || (p.obra || "").toUpperCase() === (user.obra || "").toUpperCase()) ? (<><button className="btn-icon" title="Editar" onClick={()=>loadToEdit(p)} style={{color:'#3b82f6'}}><i className="fas fa-edit"></i></button><button className="btn-icon" title="Trasladar a otra obra" onClick={()=>setTrasladoModal(p)} style={{color:'#6366f1'}}><i className="fas fa-exchange-alt"></i></button><button className="btn-icon btn-edit" title={p.estado === 'ACTIVO' ? "Dar de Baja" : "Reactivar"} onClick={()=>toggleEstado(p.id, p.estado)} style={{color: p.estado === 'ACTIVO' ? '#f59e0b' : '#10b981'}}><i className={`fas fa-${p.estado === 'ACTIVO' ? 'user-minus' : 'user-plus'}`}></i></button><button className="btn-icon btn-del" onClick={()=>deletePers(p.id, p.nombres)} title="Eliminar Permanente"><i className="fas fa-trash-alt"></i></button></>) : (<i className="fas fa-lock" style={{color:'#cbd5e1', fontSize:10}}></i>)}</div></td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {currentSubTab === 'dashboard' && (
+                    <div>
+                        <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(200px, 1fr))', gap:20, marginBottom:30}}>
+                            <div className="card" style={{background:'var(--primary)', color:'#fff', textAlign:'center', padding:25, position:'relative', overflow:'hidden'}}><i className="fas fa-users" style={{position:'absolute', right:-10, bottom:-10, fontSize:80, opacity:0.1}}></i><label style={{fontSize:10, color:'rgba(255,255,255,0.7)', fontWeight:800}}>FUERZA LABORAL TOTAL</label><div style={{fontSize:36, fontWeight:900, marginTop:5}}>{personal.length}</div><div style={{fontSize:9, marginTop:5, opacity:0.8}}>COLABORADORES ACTIVOS</div></div>
+                            {Object.keys(personal.reduce((acc, p) => { const ob = (p.obra||'').toUpperCase(); acc[ob] = (acc[ob]||0)+1; return acc; }, {})).map(obra => ( <div key={obra} className="card" style={{textAlign:'center', padding:25, borderLeft:'5px solid var(--primary)', position:'relative'}}><i className="fas fa-hard-hat" style={{position:'absolute', right:10, top:10, fontSize:14, color:'#f1f5f9'}}></i><label style={{fontSize:10, color:'#94a3b8', fontWeight:800}}>{obra}</label><div style={{fontSize:28, fontWeight:900, color:'var(--secondary)', marginTop:5}}>{personal.filter(p => (p.obra||'').toUpperCase() === obra).length}</div><div style={{fontSize:9, color:'#10b981', fontWeight:800, marginTop:5}}>EN OBRA</div></div> ))}
+                        </div>
+                        <div style={{display:'grid', gridTemplateColumns:'1.2fr 2fr', gap:30}}>
+                            <div className="card" style={{display:'flex', flexDirection:'column', alignItems:'center'}}><label style={{marginBottom:20, alignSelf:'flex-start'}}>DISTRIBUCIÓN POR CATEGORÍA</label><div style={{height:250, width:'100%'}}><canvas ref={chartRefCat}></canvas></div><div style={{width:'100%', marginTop:20}}>{['PEON','OFICIAL','OPERARIO','EMPLEADO'].map((cat, i) => ( <div key={cat} style={{display:'flex', justifyContent:'space-between', padding:'10px 0', borderTop:'1px solid #f8fafc'}}><div style={{display:'flex', alignItems:'center', gap:8}}><div style={{width:8, height:8, borderRadius:'50%', background:['#9b1b30', '#1e293b', '#64748b', '#f59e0b'][i]}}></div><span style={{fontSize:11, fontWeight:800}}>{cat}</span></div><span style={{fontSize:14, fontWeight:900}}>{personal.filter(p=>p.categoria===cat).length}</span></div> ))}</div></div>
+                            <div className="card"><label>COMPARATIVO DE DESPLIEGUE POR OBRA</label><div style={{height:380, marginTop:20}}><canvas ref={chartRefPers}></canvas></div></div>
+                        </div>
+                    </div>
+                )}
+                {trasladoModal && (
+                    <div style={{position:'fixed', top:0, left:0, right:0, bottom:0, background:'rgba(0,0,0,0.5)', zIndex:2000, display:'flex', alignItems:'center', justifyContent:'center', backdropFilter:'blur(5px)'}}>
+                        <div className="card" style={{width: 450, padding:40, textAlign:'center'}}>
+                            <div style={{width:60, height:60, background:'#6366f1', color:'#fff', borderRadius:20, display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 20px', fontSize:24}}><i className="fas fa-exchange-alt"></i></div>
+                            <h3 style={{marginBottom:10, fontWeight:900, color:'var(--secondary)'}}>TRASLADAR TRABAJADOR</h3>
+                            <p style={{fontSize:13, color:'#64748b', marginBottom:25}}>Mover a <strong>{trasladoModal.apellido_paterno} {trasladoModal.nombres}</strong> hacia:</p>
+                            <select value={destinoTraslado} onChange={e=>setDestinoTraslado(e.target.value)} style={{width:'100%', padding:15, borderRadius:12, marginBottom:30}}>
+                                <option value="">Seleccionar obra destino...</option>
+                                {empresas.map((e,i)=>( e.nombre !== trasladoModal.obra && <option key={i} value={i}>{e.nombre.toUpperCase()}</option> ))}
+                            </select>
+                            <div style={{display:'flex', gap:15}}>
+                                <button className="btn-primary" style={{flex:1, background:'#f1f5f9', color:'#64748b'}} onClick={()=>setTrasladoModal(null)}>CANCELAR</button>
+                                <button className="btn-primary" style={{flex:1, background:'#6366f1'}} onClick={confirmarTraslado}>CONFIRMAR</button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    function TabInicioObra({ user, empresas, showToast }) {
+        const TASKS = [
+            { phase: "1. TRÁMITES CIP", id: "cip1", name: "Solicitar asignación de Inspector de Obra", hint: "Trámite ante el CIP" },
+            { phase: "1. TRÁMITES CIP", id: "cip2", name: "Presentar Anexo H firmado", hint: "Habilitación inicial" },
+            { phase: "1. TRÁMITES CIP", id: "cip3", name: "Cronograma de Ejecución de Obra", hint: "Copia CIP" },
+            { phase: "1. TRÁMITES CIP", id: "cip4", name: "Pago por derecho de Visitas Técnicas", hint: "Voucher original" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun1", name: "Carta de Comunicación (Rep. Legal)", hint: "Presentar 4 días antes del inicio" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun2", name: "Anexo H (Firmas: Prop / Insp / Resp)", hint: "Originales tripartitas" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun3", name: "Cronograma Firmado (Prop / Insp / Resp)", hint: "Originales tripartitas" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun4", name: "Copia de Recibo de Pago de Visitas (CIP)", hint: "" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun5", name: "Copia Póliza CAR para edificación", hint: "Vigente" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun6", name: "Anexo I (Compromiso) + Registro Fotográfico Vecinos", hint: "Legalizado" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun7", name: "Permiso de Uso de Vías", hint: "Carga/Descarga y Maquinaria" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun8", name: "Aviso a Fiscalización y Obras Privadas", hint: "Cargo de comunicación" },
+            { phase: "2. EXPEDIENTE MUNI", id: "mun10", name: "Licencia de Sala de Ventas", hint: "" },
+            { phase: "3. DOCUMENTACIÓN FÍSICA EN OBRA", id: "doc1", name: "Planos Resellados en Obra", hint: "Juego completo original (OBLIGATORIO)" },
+            { phase: "3. DOCUMENTACIÓN FÍSICA EN OBRA", id: "doc2", name: "Licencia de Edificación (Visible)", hint: "Visible en ingreso" },
+            { phase: "3. DOCUMENTACIÓN FÍSICA EN OBRA", id: "doc3", name: "Cuaderno de Obra (Legalizado)", hint: "Notariado y foliado" },
+            { phase: "3. DOCUMENTACIÓN FÍSICA EN OBRA", id: "doc4", name: "Cartel Informativo de Obra", hint: "Instalado en cerco" },
+            { phase: "3. DOCUMENTACIÓN FÍSICA EN OBRA", id: "doc5", name: "Pólizas SCTR y CAR en archivador", hint: "Administración" },
+            { phase: "4. PREPARATIVOS OPERATIVOS", id: "op1", name: "Contratación Anclajes / Calzaduras", hint: "Garantizar estabilidad colindantes" },
+            { phase: "4. PREPARATIVOS OPERATIVOS", id: "op2", name: "Contratación Excavación y Maquinaria", hint: "" },
+            { phase: "4. PREPARATIVOS OPERATIVOS", id: "op3", name: "Contratación Concreto y Bomba", hint: "" },
+            { phase: "4. PREPARATIVOS OPERATIVOS", id: "op4", name: "Contratación Acero y Topografía", hint: "" },
+            { phase: "4. PREPARATIVOS OPERATIVOS", id: "op5", name: "Acuerdos con Sindicato de Construcción", hint: "" },
+            { phase: "4. PREPARATIVOS OPERATIVOS", id: "op6", name: "Caja Chica de Obra (Apertura)", hint: "" },
+            { phase: "5. SEGURIDAD Y VECINOS", id: "seg1", name: "Plan SST, AST y Charlas Diarias", hint: "Seguridad G.050" },
+            { phase: "5. SEGURIDAD Y VECINOS", id: "seg2", name: "Estación de Emergencia e Implementos", hint: "Botiquín, Camilla, Extintores" },
+            { phase: "5. SEGURIDAD Y VECINOS", id: "v1", name: "Mapeo de fisuras y Actas de Vecinos", hint: "Registro preventivo" }
+        ];
+
+        const OBRA_TECH_DATA = {
+            "LUMEN": {
+                modalidad: "MODALIDAD C (CON REVISORES URBANOS)",
+                uso: "VIVIENDA MULTIFAMILIAR",
+                ubicacion: "AV. DOS DE MAYO 131-135 LINCE / AV. DOS DE MAYO 141-147 SAN ISIDRO",
+                propietario: "URBALIMA SAC / URBAHOUSE INMOBILIARIA SAC",
+                licencia: "LICENCIA DE EDIFICACIÓN N° 012-2024-MUNI",
+                responsable: "ARQ. VICTOR TORRES ARANDA"
+            }
+        };
+
+        const [obraSel, setObraSel] = useState("");
+        const [checklist, setChecklist] = useState({});
+
+        const loadChecklist = async (obra) => {
+            if(!obra) return;
+            const { data, error } = await supabaseClient.from('gestion_obras_checklist').select('*').eq('obra', obra);
+            if(data) {
+                const map = {};
+                data.forEach(item => { map[item.task_id] = item; });
+                setChecklist(map);
+            }
+        };
+
+        useEffect(() => {
+            // Seteamos la obra inicial solo si obraSel está vacío
+            if(user.obra && !obraSel) { 
+                setObraSel(user.obra); 
+                loadChecklist(user.obra); 
+            }
+
+            // SUSCRIPCIÓN EN TIEMPO REAL (Siempre activa para la obra seleccionada)
+            const channel = supabaseClient
+                .channel('realtime_checklist')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'gestion_obras_checklist' }, (payload) => {
+                    const newItem = payload.new;
+                    // Actualizamos si el cambio es para la obra que estamos viendo
+                    if(newItem && newItem.obra === obraSel) {
+                        setChecklist(prev => ({ ...prev, [newItem.task_id]: newItem }));
+                    }
+                })
+                .subscribe();
+
+            return () => { supabaseClient.removeChannel(channel); };
+        }, [user, obraSel]); // Ahora sí con obraSel para que la suscripción cambie al cambiar de obra
+
+        const saveItem = async (taskId, field, value) => {
+            if(!obraSel) return;
+            const currentItem = checklist[taskId] || { obra: obraSel, task_id: taskId, responsable: "", comentario: "", checked: false };
+            const updatedItem = { ...currentItem, [field]: value };
+            
+            // Optimistic update
+            setChecklist(prev => ({ ...prev, [taskId]: updatedItem }));
+
+            const { error } = await supabaseClient.from('gestion_obras_checklist').upsert([updatedItem], { onConflict: 'obra,task_id' });
+            if(error) {
+                console.error("Error saving checklist:", error);
+                showToast("Error al guardar en base de datos", "error");
+            }
+        };
+
+        const totalTasks = TASKS.length;
+        const checkedTasks = Object.values(checklist).filter(i => i.checked).length;
+        const percent = Math.round((checkedTasks / totalTasks) * 100);
+
+        const phases = [...new Set(TASKS.map(t => t.phase))];
+
+        return (
+            <div className="card" style={{padding: 0, overflow:'hidden', borderRadius: '30px'}}>
+                {/* Cabecera solo para Impresión (Premium PDF Design) */}
+                <div className="print-header" style={{display: 'none', width: '100%'}}>
+                    <table style={{width: '100%', border: 'none', borderCollapse: 'collapse', marginBottom: '15px'}}>
+                        <tbody>
+                            <tr>
+                                <td style={{border: 'none', padding: 0, width: '60%'}}>
+                                    <div style={{display: 'flex', alignItems: 'center', gap: 15}}>
+                                        <div style={{width: 50, height: 50, background: '#fff', borderRadius: '12px', padding: '5px', boxShadow: '0 4px 10px rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden'}}>
+                                            <img src={LOGO_URBALIMA} style={{height: 38}} />
+                                        </div>
+                                        <div>
+                                            <div style={{fontSize: 18, fontWeight: 900, color: '#9b1b30', letterSpacing: '0.5px'}}>GRUPO URBALIMA</div>
+                                            <div style={{fontSize: 10, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '1px'}}>ACTA DE INICIO DE OBRA</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td style={{border: 'none', padding: 0, textAlign: 'right', width: '40%', fontSize: '10px', color: '#475569', lineHeight: '1.4'}}>
+                                    <div><strong>PROYECTO:</strong> <span style={{color: '#9b1b30', fontWeight: 900}}>{obraSel.toUpperCase()}</span></div>
+                                    <div><strong>FECHA EMISIÓN:</strong> {new Date().toLocaleDateString()}</div>
+                                    <div><strong>RESPONSABLE:</strong> {user.nombre}</div>
+                                    <div><strong>PROGRESO:</strong> <span style={{fontWeight: 900, color: '#9b1b30'}}>{percent}% Completado</span></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    {obraSel && OBRA_TECH_DATA[obraSel.toUpperCase()] && (
+                        <div style={{border: '1.5px solid #cbd5e1', borderRadius: '10px', padding: '12px 18px', background: '#fafafa', marginBottom: '20px', fontSize: '9px', lineHeight: '1.4'}}>
+                            <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px'}}>
+                                <div>
+                                    <strong style={{color: '#9b1b30', display: 'block', marginBottom: '3px', textTransform: 'uppercase', fontSize: '8px', letterSpacing: '0.5px'}}>Modalidad y Uso</strong>
+                                    <div style={{fontWeight: 800, color: '#1e293b'}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].modalidad}</div>
+                                    <div style={{color: '#475569'}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].uso}</div>
+                                </div>
+                                <div>
+                                    <strong style={{color: '#9b1b30', display: 'block', marginBottom: '3px', textTransform: 'uppercase', fontSize: '8px', letterSpacing: '0.5px'}}>Ubicación del Proyecto</strong>
+                                    <div style={{fontWeight: 700, color: '#1e293b'}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].ubicacion}</div>
+                                </div>
+                                <div>
+                                    <strong style={{color: '#9b1b30', display: 'block', marginBottom: '3px', textTransform: 'uppercase', fontSize: '8px', letterSpacing: '0.5px'}}>Propietario / Licencia / Responsable</strong>
+                                    <div style={{fontWeight: 700, color: '#1e293b'}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].propietario}</div>
+                                    <div style={{color: '#9b1b30', fontWeight: 800}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].licencia}</div>
+                                    <div style={{color: '#475569', fontSize: '8.5px'}}>ARQ: {OBRA_TECH_DATA[obraSel.toUpperCase()].responsable || 'VICTOR TORRES ARANDA'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="no-print" style={{background: 'var(--secondary)', color: '#fff', padding: '30px 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                    <div>
+                        <h2 style={{fontWeight: 900, fontSize: 28}}>INICIO DE OBRA</h2>
+                        <p style={{fontSize: 14, opacity: 0.7, textTransform: 'uppercase', letterSpacing: 1.5}}>Control Administrativo y Operativo</p>
+                    </div>
+                    <div style={{width: 350}}>
+                        <label style={{color: '#fff', opacity: 0.8, fontSize: 13, fontWeight: '800'}}>Seleccionar Obra para gestionar:</label>
+                        <select 
+                            value={obraSel} 
+                            onChange={e => { const val = e.target.value; setObraSel(val); loadChecklist(val); }} 
+                            style={{background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', cursor: 'pointer', fontSize: 15, padding: 14}}>
+                            <option value="" style={{color:'#000'}}>Elegir obra...</option>
+                            {empresas.map(e => <option key={e.id} value={e.nombre} style={{color:'#000'}}>{e.nombre}</option>)}
+                        </select>
+                    </div>
+                </div>
+
+                {obraSel && OBRA_TECH_DATA[obraSel.toUpperCase()] && (
+                    <div className="no-print" style={{background: '#fff9f9', padding: '25px 40px', borderBottom: '1px solid #fee2e2', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 25}}>
+                        <div><label style={{fontSize: 12}}>MODALIDAD / USO</label><div style={{fontSize: 16, fontWeight: 900, color: 'var(--primary)'}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].modalidad}</div><div style={{fontSize: 13, fontWeight: 700}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].uso}</div></div>
+                        <div><label style={{fontSize: 12}}>DIRECCIÓN DEL PROYECTO</label><div style={{fontSize: 15, fontWeight: 800}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].ubicacion}</div></div>
+                        <div><label style={{fontSize: 12}}>PROPIETARIO / LICENCIA</label><div style={{fontSize: 15, fontWeight: 800}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].propietario}</div><div style={{fontSize: 13, color: 'var(--primary)', fontWeight: 800}}>{OBRA_TECH_DATA[obraSel.toUpperCase()].licencia}</div></div>
+                    </div>
+                )}
+
+                <div className="no-print" style={{padding: '25px 40px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: 20}}>
+                    <div style={{fontSize: 32, fontWeight: 900, color: 'var(--primary)', minWidth: 80}}>{percent}%</div>
+                    <div style={{flex: 1, height: 14, background: '#e2e8f0', borderRadius: 7, overflow: 'hidden'}}>
+                        <div style={{width: `${percent}%`, height: '100%', background: 'var(--primary)', transition: 'width 0.5s ease'}}></div>
+                    </div>
+                    <div style={{fontSize: 14, fontWeight: 800, color: '#64748b', letterSpacing: '0.5px'}}>PROGRESO GENERAL</div>
+                </div>
+
+                <div style={{maxHeight: '600px', overflowY: 'auto'}}>
+                    <table style={{width: '100%', borderCollapse: 'collapse', border: '1px solid #e2e8f0'}}>
+                        <thead>
+                            <tr style={{background: '#f8fafc', fontSize: 14, color: '#64748b', borderBottom: '2px solid #f1f5f9'}}>
+                                <th style={{padding: 18, width: 70, textAlign: 'center'}}>OK</th>
+                                <th style={{padding: 18, textAlign: 'left'}}>DESCRIPCIÓN DE LA TAREA / DOCUMENTO</th>
+                                <th style={{padding: 18, width: 180, textAlign: 'left'}}>PROGRAMADO</th>
+                                <th style={{padding: 18, width: 180, textAlign: 'left'}}>FECHA LÍMITE</th>
+                                <th style={{padding: 18, textAlign: 'left', width: 220}}>RESPONSABLE</th>
+                                <th style={{padding: 18, textAlign: 'left'}}>COMENTARIOS ADICIONALES</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {phases.map(phase => (
+                                <React.Fragment key={phase}>
+                                    <tr style={{background: '#f1f5f9'}}><td colSpan={6} style={{padding: '15px 25px', fontWeight: 900, fontSize: 16, color: 'var(--secondary)'}}><i className="fas fa-folder-open" style={{marginRight: 10, color: 'var(--primary)'}}></i> {phase}</td></tr>
+                                    {TASKS.filter(t => t.phase === phase).map(task => {
+                                        const item = checklist[task.id] || { checked: false, responsable: "", comentario: "", fecha_programada: "", fecha_limite: "" };
+                                        return (
+                                            <tr key={task.id} style={{borderBottom: '1px solid #f8fafc', background: item.checked ? '#f0fff4' : '#fff'}}>
+                                                <td style={{textAlign: 'center', padding: 18, verticalAlign: 'middle'}}>
+                                                    <input type="checkbox" className="no-print-inline" checked={item.checked} onChange={e => saveItem(task.id, 'checked', e.target.checked)} style={{width: 25, height: 25, cursor: 'pointer'}}/>
+                                                    <span className="print-only-inline" style={{fontSize: '15px', fontWeight: 'bold', color: item.checked ? '#10b981' : '#cbd5e1'}}>
+                                                        {item.checked ? '✔' : '✖'}
+                                                    </span>
+                                                </td>
+                                                <td style={{padding: 18}}>
+                                                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 15}}>
+                                                        <div>
+                                                            <div style={{fontWeight: 800, fontSize: 16, color: item.checked ? '#94a3b8' : 'var(--secondary)', textDecoration: item.checked ? 'line-through' : 'none'}}>{task.name}</div>
+                                                            <div style={{fontSize: 13, color: '#94a3b8', marginTop: 6}}>{task.hint}</div>
+                                                        </div>
+                                                        {/* Botón de Adjuntar/Ver PDF removido a petición */}
+                                                        <div style={{display: 'flex', alignItems: 'center', gap: 10}} className="no-print-inline">
+                                                            {item.pdf_url && (
+                                                                <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                                                                    <a href={item.pdf_url} target="_blank" rel="noopener noreferrer" style={{color: '#e11d48', fontSize: 20, transition: 'transform 0.2s', display: 'inline-flex', alignItems: 'center'}} title="Ver PDF Adjunto">
+                                                                        <i className="fas fa-file-pdf"></i>
+                                                                    </a>
+                                                                    <button onClick={() => saveItem(task.id, 'pdf_url', null)} style={{background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 13, display: 'inline-flex', alignItems: 'center'}} title="Eliminar Adjunto">
+                                                                        <i className="fas fa-times-circle"></i>
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    {/* Indicador solo para la Impresión del Reporte */}
+                                                    {item.pdf_url && (
+                                                        <div className="print-only-inline" style={{fontSize: '11px', color: '#9b1b30', fontWeight: 'bold', marginTop: '6px'}}>
+                                                            [PDF ADJUNTADO: SÍ]
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td style={{padding: 12, verticalAlign: 'middle'}}>
+                                                    <input type="date" className="no-print-inline" value={item.fecha_programada || ""} onChange={e => saveItem(task.id, 'fecha_programada', e.target.value)} style={{fontSize: 14, padding: 10, borderRadius: 10, border: '1px solid #e2e8f0'}} />
+                                                    <span className="print-only-inline" style={{fontWeight: 700}}>{item.fecha_programada || '-'}</span>
+                                                </td>
+                                                <td style={{padding: 12, verticalAlign: 'middle'}}>
+                                                    <input type="date" className="no-print-inline" value={item.fecha_limite || ""} onChange={e => saveItem(task.id, 'fecha_limite', e.target.value)} style={{fontSize: 14, padding: 10, borderRadius: 10, border: '1px solid #e2e8f0', color: 'var(--primary)', fontWeight: 800}} />
+                                                    <span className="print-only-inline" style={{fontWeight: 800, color: '#9b1b30'}}>{item.fecha_limite || '-'}</span>
+                                                </td>
+                                                <td style={{padding: 12, verticalAlign: 'middle'}}>
+                                                    <input type="text" 
+                                                        className="no-print-inline"
+                                                        value={item.responsable || ""} 
+                                                        onChange={e => setChecklist(prev => ({...prev, [task.id]: {...item, responsable: e.target.value}}))} 
+                                                        onBlur={e => saveItem(task.id, 'responsable', e.target.value)} 
+                                                        placeholder="Responsable..." 
+                                                        style={{fontSize: 14, padding: 10, borderRadius: 10, border: '1px solid #e2e8f0'}} />
+                                                    <span className="print-only-inline" style={{fontWeight: 700}}>{item.responsable || '-'}</span>
+                                                </td>
+                                                <td style={{padding: 12, verticalAlign: 'middle'}}>
+                                                    <input type="text" 
+                                                        className="no-print-inline"
+                                                        value={item.comentario || ""} 
+                                                        onChange={e => setChecklist(prev => ({...prev, [task.id]: {...item, comentario: e.target.value}}))} 
+                                                        onBlur={e => saveItem(task.id, 'comentario', e.target.value)} 
+                                                        placeholder="Observaciones..." 
+                                                        style={{fontSize: 14, padding: 10, borderRadius: 10, border: '1px solid #e2e8f0'}} />
+                                                    <span className="print-only-inline" style={{color: '#475569', fontStyle: 'italic'}}>{item.comentario || '-'}</span>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </React.Fragment>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <div className="no-print" style={{padding: 25, background: '#f8fafc', textAlign: 'right'}}>
+                    <button onClick={() => window.print()} style={{background: 'var(--primary)', color: '#fff', border: 'none', padding: '12px 25px', borderRadius: 12, fontWeight: 800, cursor: 'pointer', fontSize: 14}}><i className="fas fa-file-pdf" style={{marginRight: 8}}></i> GENERAR REPORTE PDF</button>
+                </div>
+
+                {/* Firmas para el PDF */}
+                <div className="print-footer" style={{display: 'none'}}>
+                    <div className="signature-box">RESPONSABLE DE OBRA</div>
+                    <div className="signature-box">RESIDENTE DE OBRA</div>
+                    <div className="signature-box">GERENCIA PROYECTOS</div>
+                </div>
+            </div>
+        );
+    }
+
+    function TabInventario({ user, empresas, isAdmin, currentSubTab, showToast }) {
+        const [items, setItems] = useState([]);
+        const [f, setF] = useState({ fecha: new Date().toISOString().split("T")[0], empidx: "", codigo: "", descripcion: "", marca: "", cantidad: 1, estado: "BUENO", precio: 0, categoria: "HERRAMIENTAS", archivo: null, responsable: "" });
+        const [uploadingInv, setUploadingInv] = useState(false);
+        const [filtroEmp, setFiltroEmp] = useState("");
+        const [filtroTipo, setFiltroTipo] = useState("TODOS");
+        const [search, setSearch] = useState("");
+        const [salidaModal, setSalidaModal] = useState(null);
+        const [destinoSalida, setDestinoSalida] = useState("");
+        const loadInventory = async () => { const { data } = await supabaseClient.from('inventario').select('*').order('id', { ascending: false }); if(data) setItems(data); };
+        const exportExcel = () => {
+            try {
+                const obraName = filtroEmp ? empresas[parseInt(filtroEmp)].nombre : "GENERAL";
+                const wb = XLSX.utils.book_new();
+                
+                const header = ["FECHA", "OBRA", "MOVIMIENTO", "ACTIVO / DESCRIPCIÓN", "MARCA", "SERIE / CÓDIGO", "CATEGORÍA", "RESPONSABLE", "CANT.", "PRECIO UNIT."];
+                const rows = filteredItems.map(item => [
+                    (item.fecha || "").toUpperCase(), 
+                    (item.proyecto || "").toUpperCase(), 
+                    (item.tipo_movimiento || "").toUpperCase(), 
+                    (item.descripcion || "").toUpperCase(), 
+                    (item.marca || "-").toUpperCase(), 
+                    (item.codigo || "-").toUpperCase(), 
+                    (item.categoria || "").toUpperCase(), 
+                    (item.responsable || "-").toUpperCase(),
+                    item.cantidad, 
+                    parseFloat(item.precio)
+                ]);
+
+                const data = [ 
+                    ["CONTROL DE INVENTARIO - URBALIMA CLOUD"], 
+                    [`OBRA: ${obraName.toUpperCase()}`], 
+                    [`FECHA REPORTE: ${new Date().toLocaleDateString()}`], 
+                    [], 
+                    header, 
+                    ...rows 
+                ];
+
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                
+                // ESTILOS
+                const border = { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} };
+                const center = { horizontal: "center", vertical: "center" };
+                const redFill = { fgColor: { rgb: "9B1B30" } };
+                const whiteFont = { color: { rgb: "FFFFFF" }, bold: true };
+
+                // Combinar celdas del título
+                ws['!merges'] = [ { s:{r:0,c:0}, e:{r:0,c:9} }, { s:{r:1,c:0}, e:{r:1,c:9} }, { s:{r:2,c:0}, e:{r:2,c:9} } ];
+
+                // Estilo Título Principal
+                ws['A1'].s = { font:{bold:true, sz:16, color:{rgb:"9B1B30"}}, alignment:center };
+                ws['A2'].s = { font:{bold:true, sz:12}, alignment:center };
+                ws['A3'].s = { font:{sz:10, color:{rgb:"64748B"}}, alignment:center };
+
+                // Estilo Cabecera de Tabla (Fila 5)
+                for(let C = 0; C <= 9; C++) {
+                    const addr = XLSX.utils.encode_cell({r:4, c:C});
+                    if(ws[addr]) {
+                        ws[addr].s = { fill:redFill, font:whiteFont, alignment:center, border:border };
+                    }
+                }
+
+                // Estilo para los datos y bordes
+                const range = XLSX.utils.decode_range(ws['!ref']);
+                for(let R = 5; R <= range.e.r; R++) {
+                    for(let C = 0; C <= 9; C++) {
+                        const addr = XLSX.utils.encode_cell({r:R, c:C});
+                        if(ws[addr]) {
+                            ws[addr].s = { border: border, font:{sz:10}, alignment: (C === 9) ? {horizontal:"right", vertical:"center"} : (C === 8 ? {horizontal:"center", vertical:"center"} : {vertical:"center"}) };
+                        }
+                    }
+                }
+
+                // Anchos de columna
+                ws['!cols'] = [{wch:12}, {wch:20}, {wch:15}, {wch:40}, {wch:15}, {wch:20}, {wch:15}, {wch:25}, {wch:10}, {wch:15}];
+
+                XLSX.utils.book_append_sheet(wb, ws, "Inventario");
+                XLSX.writeFile(wb, `INVENTARIO_${obraName.replace(/\s+/g, '_')}.xlsx`);
+                showToast("Excel de Inventario generado");
+            } catch (err) {
+                console.error("Excel Inventario Error:", err);
+                showToast("Error al generar Excel", "error");
+            }
+        };
+        useEffect(() => { loadInventory(); if(!isAdmin && user.obra) { const idx = empresas.findIndex(e => e.nombre === user.obra); if(idx !== -1) setF(prev => ({...prev, empidx: idx.toString()})); } }, [empresas]);
+        const deleteItem = async (id, name) => { if(confirm(`¿Eliminar permanentemente "${name}"?`)) { const { error } = await supabaseClient.from('inventario').delete().eq('id', id); if(error) showToast("Error al eliminar", "error"); else { showToast("Registro eliminado"); loadInventory(); } } };
+        const save = async () => {
+            if(!f.empidx || !f.descripcion || !f.cantidad) return showToast("Faltan datos", "error");
+            setUploadingInv(true);
+            let imgUrl = null;
+            if(f.archivo) {
+                try {
+                    const ext = f.archivo.name.split('.').pop();
+                    const path = `inventario/${Date.now()}.${ext}`;
+                    const { error: upErr } = await supabaseClient.storage.from('documentos-obra').upload(path, f.archivo);
+                    if(!upErr) {
+                        const { data: urlData } = supabaseClient.storage.from('documentos-obra').getPublicUrl(path);
+                        imgUrl = urlData.publicUrl;
+                    }
+                } catch(e) { console.error(e); }
+            }
+            const emp = empresas[parseInt(f.empidx)];
+            const newItem = { 
+                fecha: f.fecha, 
+                proyecto: emp.nombre.toUpperCase(), 
+                responsable: (f.responsable || "-").toUpperCase(), 
+                empidx: f.empidx, 
+                tipo_movimiento: 'ENTRADA', 
+                codigo: (f.codigo || "").toUpperCase(), 
+                descripcion: (f.descripcion || "").toUpperCase(), 
+                marca: (f.marca || "").toUpperCase(), 
+                cantidad: f.cantidad, 
+                estado: (f.estado || "").toUpperCase(), 
+                precio: f.precio, 
+                categoria: (f.categoria || "").toUpperCase(), 
+                foto: imgUrl 
+            };
+            const { error } = await supabaseClient.from('inventario').insert([newItem]);
+            setUploadingInv(false);
+            if(error) return showToast("Error al guardar", "error");
+            showToast("Guardado con éxito"); setF({...f, descripcion: "", codigo: "", marca: "", cantidad: 1, precio: 0, archivo: null, responsable: ""}); 
+            if(document.getElementById('inv-file')) document.getElementById('inv-file').value = "";
+            loadInventory();
+        };
+        const confirmarSalida = async () => {
+            if(!destinoSalida) return showToast("Selecciona destino", "error");
+            const isDesechado = destinoSalida === "DESECHADO";
+            const destinoNombre = isDesechado ? "DESECHADO" : empresas[parseInt(destinoSalida)].nombre;
+            const hoy = new Date().toISOString().split("T")[0];
+            
+            // Guardamos el ID original para borrarlo (según solicitud del usuario)
+            const oldId = salidaModal.id;
+            const { id: dummy, foto: discarded, ...datosLimpios } = salidaModal;
+            
+            const registros = [{ ...datosLimpios, fecha: hoy, responsable: (user.nombre || "").toUpperCase(), tipo_movimiento: 'SALIDA', proyecto: salidaModal.proyecto, obraorigen: salidaModal.proyecto, obradestino: destinoNombre, empidx: salidaModal.empidx }];
+            if(!isDesechado) registros.push({ ...datosLimpios, fecha: hoy, responsable: (user.nombre || "").toUpperCase(), tipo_movimiento: 'ENTRADA', proyecto: destinoNombre, obraorigen: salidaModal.proyecto, empidx: destinoSalida });
+            
+            // 1. Borramos el ingreso original de la obra de origen
+            await supabaseClient.from('inventario').delete().eq('id', oldId);
+            
+            // 2. Insertamos los nuevos registros (Salida de origen y, si no es desecho, Entrada en destino)
+            const { error } = await supabaseClient.from('inventario').insert(registros);
+            if(error) return showToast("Error en traslado", "error");
+            
+            setSalidaModal(null); setDestinoSalida(""); showToast(isDesechado ? "Baja registrada" : "Traslado exitoso"); loadInventory();
+        };
+        const filteredItems = items.filter(i => { const matchesEmp = filtroEmp ? i.empidx === filtroEmp : true; const matchesSearch = (i.descripcion + (i.codigo||'') + (i.marca||'')).toLowerCase().includes(search.toLowerCase()); const matchesTipo = filtroTipo === "TODOS" ? true : i.tipo_movimiento === filtroTipo; return matchesEmp && matchesSearch && matchesTipo; });
+        const totalVisible = filteredItems.reduce((acc, item) => { const val = parseFloat(item.precio) * parseInt(item.cantidad); return item.tipo_movimiento === 'ENTRADA' ? acc + val : acc - val; }, 0);
+        return (
+            <div>
+                {salidaModal && (
+                    <div style={{position:'fixed', top:0, left:0, right:0, bottom:0, background:'rgba(0,0,0,0.5)', zIndex:999, display:'flex', alignItems:'center', justifyContent:'center', backdropFilter:'blur(5px)'}}>
+                        <div className="card" style={{width: 450, padding:40, textAlign:'center'}}>
+                            <h3 style={{marginBottom:10, fontWeight:900, color:'var(--primary)'}}>TRASLADAR ACTIVO</h3>
+                            <p style={{fontSize:13, color:'#64748b', marginBottom:25}}>Mover <strong>{salidaModal.descripcion}</strong> hacia:</p>
+                            <select value={destinoSalida} onChange={e=>setDestinoSalida(e.target.value)} style={{width:'100%', padding:15, borderRadius:12, marginBottom:30}}><option value="">Seleccionar destino...</option>{empresas.map((e,i)=>( i.toString() !== salidaModal.empidx.toString() && <option key={i} value={i}>{e.nombre}</option> ))}<option value="DESECHADO">DESECHADO / BAJA</option></select>
+                            <div style={{display:'flex', gap:15}}><button className="btn-secondary" style={{flex:1}} onClick={()=>setSalidaModal(null)}>Cancelar</button><button className="btn-primary" style={{flex:1}} onClick={confirmarSalida}>Confirmar</button></div>
+                        </div>
+                    </div>
+                )}
+                {currentSubTab === 'registro' && (
+                    <div className="card" style={{padding:40, maxWidth:700, margin:'0 auto'}}>
+                        <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15, marginBottom:20}}><div><label>Fecha</label><input type="date" value={f.fecha} onChange={e=>setF({...f,fecha:e.target.value})}/></div><div><label>Obra</label><select value={f.empidx} onChange={e=>setF({...f,empidx:e.target.value})} disabled={!isAdmin}><option value="">Seleccionar...</option>{empresas.map((e,i)=><option key={i} value={i}>{e.nombre}</option>)}</select></div></div>
+                        <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15, marginBottom:40}}>
+                            <div style={{gridColumn:'span 2'}}><label>Descripción</label><input value={f.descripcion} onChange={e=>setF({...f,descripcion:e.target.value.toUpperCase()})}/></div>
+                            <div><label>Categoría</label><select value={f.categoria} onChange={e=>setF({...f,categoria:e.target.value})}><option>HERRAMIENTAS</option><option>MAQUINARIA</option><option>EPP</option><option>MATERIALES</option><option>OTROS</option></select></div>
+                            <div><label>Estado</label><select value={f.estado} onChange={e=>setF({...f,estado:e.target.value})}><option>BUENO</option><option>REGULAR</option><option>MALO</option></select></div>
+                            <div><label>Responsable</label><input value={f.responsable} onChange={e=>setF({...f,responsable:e.target.value.toUpperCase()})} placeholder="Nombre de quien recibe/encargado" /></div>
+                            <div><label>Serie</label><input value={f.codigo} onChange={e=>setF({...f,codigo:e.target.value.toUpperCase()})}/></div>
+                            <div><label>Marca</label><input value={f.marca} onChange={e=>setF({...f,marca:e.target.value.toUpperCase()})}/></div>
+                            <div><label>Cant.</label><input type="number" value={f.cantidad} onChange={e=>setF({...f,cantidad:e.target.value})} /></div>
+                            <div><label>Precio Unit.</label><input type="number" step="0.01" value={f.precio} onChange={e=>setF({...f,precio:e.target.value})} /></div>
+                            <div><label>Imagen / Foto (Opcional)</label><input id="inv-file" type="file" accept="image/*" onChange={e=>setF({...f,archivo:e.target.files[0]})} style={{padding:12}} /></div>
+                        </div>
+                        <button className="btn-primary" onClick={save} disabled={uploadingInv}>{uploadingInv ? <i className="fas fa-circle-notch spin"></i> : "GUARDAR REGISTRO"}</button>
+                    </div>
+                )}
+                {currentSubTab === 'gestion' && (
+                    <div className="card" style={{padding:40}}>
+                        <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20}}><label style={{fontWeight:900}}>GESTIÓN DE ACTIVOS</label><button className="btn-secondary" style={{background:'#10b981', color:'#fff', padding:'10px 20px', borderRadius:12, border:'none', fontWeight:900, cursor:'pointer'}} onClick={exportExcel}>EXCEL</button></div>
+                        <div style={{display:'flex', gap:10, marginBottom:20}}><input type="text" placeholder="Buscar..." value={search} onChange={e=>setSearch(e.target.value)} style={{flex:1}}/><select value={filtroTipo} onChange={e=>setFiltroTipo(e.target.value)} style={{width:180}}><option value="TODOS">HISTORIAL</option><option value="ENTRADA">INGRESOS</option><option value="SALIDA">SALIDAS</option></select><select value={filtroEmp} onChange={e=>setFiltroEmp(e.target.value)} style={{width:150}}><option value="">Todas las Obras</option>{empresas.map((e,i)=><option key={i} value={i}>{e.nombre}</option>)}</select></div>
+                        <div style={{overflowY:'auto', maxHeight: 600}}>
+                            <table style={{width:'100%', borderCollapse:'collapse', fontSize:'16.5px'}}>
+                                <thead style={{position:'sticky', top:0, zIndex:10, background:'#f8fafc'}}><tr><th style={{padding:16, textAlign:'left'}}>Fecha</th><th style={{padding:16, textAlign:'left'}}>Obra</th><th style={{padding:16, textAlign:'left'}}>Activo</th><th style={{padding:16, textAlign:'left'}}>Responsable</th><th style={{padding:16}}>Cant.</th><th style={{padding:16}}>Precio</th><th style={{padding:16, textAlign:'center'}}>Acción</th></tr></thead>
+                                <tbody>{filteredItems.map(item => (<tr key={item.id} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{padding:16}}>{item.fecha}</td><td style={{padding:16, fontWeight:800}}>{item.proyecto}</td><td style={{padding:16}}><div style={{fontWeight:800}}>{item.descripcion} {item.marca && item.marca !== '-' && <span style={{fontWeight:500, color:'#64748b', fontSize:'13px', marginLeft:5}}>({item.marca})</span>} {item.foto && <a href={item.foto} target="_blank" rel="noreferrer" style={{color:'#6366f1', marginLeft:5}} title="Ver Imagen"><i className="fas fa-image"></i></a>}</div><div style={{fontSize:12, color: item.tipo_movimiento === 'ENTRADA' ? '#10b981' : '#f59e0b'}}>{item.tipo_movimiento}</div></td><td style={{padding:16}}>{item.responsable || '-'}</td><td style={{padding:16, textAlign:'center'}}>{item.cantidad}</td><td style={{padding:16}}>S/ {parseFloat(item.precio).toFixed(2)}</td><td style={{padding:16, textAlign:'center'}}><div style={{display:'flex', gap:8, justifyContent:'center'}}>{item.tipo_movimiento === 'ENTRADA' && <button className="btn-icon" onClick={()=>setSalidaModal(item)} style={{color:'#f59e0b'}}><i className="fas fa-exchange-alt"></i></button>}{isAdmin && <button className="btn-icon" onClick={()=>deleteItem(item.id, item.descripcion)} style={{color:'#94a3b8'}}><i className="fas fa-trash-alt"></i></button>}</div></td></tr>))}</tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    function TabDashboard({viajes, chartRef}){
+      const total = viajes.reduce((s,v)=>s+v.monto, 0);
+      const avg = viajes.length > 0 ? (total / viajes.length).toFixed(2) : 0;
+      return (
+        <div>
+          <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))', gap:25, marginBottom:40}}>
+            <div className="kpi-card"><div className="kpi-label">Gasto Total</div><div className="kpi-val">S/ {total.toFixed(2)}</div></div>
+            <div className="kpi-card"><div className="kpi-label">Total Viajes</div><div className="kpi-val">{viajes.length}</div></div>
+            <div className="kpi-card"><div className="kpi-label">Promedio/Viaje</div><div className="kpi-val">S/ {avg}</div></div>
+          </div>
+          <div className="card" style={{height:450}}><label>FLUJO ÚLTIMOS 7 DÍAS</label><div style={{height:350}}><canvas ref={chartRef}></canvas></div></div>
+        </div>
+      );
+    }
+
+    function LoginView({perfiles, onEnter, onGoReg, showToast}){
+      const [dni, setDni] = useState("");
+      const [pass, setPass] = useState("");
+      const [busy, setBusy] = useState(false);
+      const handleLogin = () => {
+        setBusy(true);
+        if(perfiles.length === 0) { showToast("Error de carga. Reintenta.", "error"); setBusy(false); return; }
+        const user = perfiles.find(p => (p.nrodoc || p.nroDoc || "").toString().trim() === dni.trim());
+        if(user) {
+          if(user.password === pass.trim()) {
+            onEnter({...user, perm_movilidades: user.perm_movilidades ?? true, perm_inventario: user.perm_inventario ?? true});
+          } else {
+            showToast("Contraseña incorrecta", "error");
+          }
+        } else {
+          showToast("Usuario no encontrado", "error");
+        }
+        setBusy(false);
+      };
+      return (
+        <div className="login-overlay">
+          <div className="login-card">
+            <div className="logo-box" style={{width:120,height:120,marginBottom:35}}><img src={LOGO_URBALIMA} style={{width:"100%"}}/></div>
+            <h2 style={{fontWeight:900,marginBottom:10, fontSize:26}}>ACCESO PRIVADO</h2>
+            <p style={{fontSize:12, fontWeight:700, color:'#94a3b8', marginBottom:40}}>URBALIMA ENTERPRISE</p>
+            <div style={{textAlign:'left', marginBottom:20}}><label>DNI / USUARIO</label><input value={dni} onChange={e=>setDni(e.target.value.replace(/\D/g,''))} placeholder="Solo números" onKeyDown={e=>e.key==='Enter' && handleLogin()}/></div>
+            <div style={{textAlign:'left', marginBottom:40}}><label>CONTRASEÑA</label><input type="password" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>e.key==='Enter' && handleLogin()}/></div>
+            <button className="btn-primary" onClick={handleLogin} disabled={busy}>{busy ? <i className="fas fa-circle-notch spin"></i> : "ENTRAR AL SISTEMA"}</button>
+          </div>
+        </div>
+      );
+    }
+
+    function RegisterView({onBack, onOk, perfiles, empresas, showToast, editData}){
+      const [busy,setBusy]=useState(false);
+      const [f,setF]=useState(editData ? {nombre: editData.nombre, nrodoc: editData.nrodoc, password: editData.password, obra: editData.obra, cargo: editData.cargo || ""} : {nombre:"",nrodoc:"",password:"",obra:"",cargo:""});
+      const save = async () => { 
+        if(!f.nombre || !f.password || !f.nrodoc || !f.obra) return showToast("Faltan datos", "error"); 
+        if(f.nrodoc.length !== 8) return showToast("DNI debe tener 8 dígitos", "error");
+        
+        if(!editData) {
+            const existe = perfiles.find(p => (p.nrodoc || "").toString().trim() === f.nrodoc);
+            if(existe) return showToast("Este DNI ya está registrado", "error");
+        }
+        
+        setBusy(true); 
+        const payload = {...f, nombre: f.nombre.toUpperCase()};
+        const { error } = editData 
+            ? await supabaseClient.from('perfiles').update(payload).eq('id', editData.id)
+            : await supabaseClient.from('perfiles').insert([payload]);
+
+        if(error) showToast(error.message, "error"); else { showToast(editData ? "Usuario actualizado" : "Usuario creado"); onOk(); }
+        setBusy(false); 
+      };
+      return (
+        <div className="login-overlay">
+          <div className="login-card" style={{textAlign:"left", maxWidth: 450}}>
+            <h2 style={{fontWeight:900,marginBottom:10,textAlign:"center"}}>{editData ? 'EDITAR USUARIO' : 'NUEVO USUARIO'}</h2>
+            <p style={{fontSize:11, color:'#94a3b8', textAlign:'center', marginBottom:30}}>{editData ? 'Modifica los datos del colaborador' : 'Completa los datos básicos del colaborador'}</p>
+            
+            <label>Nombre Completo</label>
+            <input value={f.nombre} onChange={e=>setF({...f,nombre:e.target.value})} placeholder="Ej: JUAN PEREZ" style={{marginBottom:20}}/>
+            
+            <label>Cargo / Función</label>
+            <input value={f.cargo} onChange={e=>setF({...f,cargo:e.target.value.toUpperCase()})} placeholder="Ej: RESIDENTE DE OBRA" style={{marginBottom:20}}/>
+            
+            <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15, marginBottom:20}}>
+                <div><label>DNI</label><input maxLength={8} value={f.nrodoc} onChange={e=>setF({...f,nrodoc:e.target.value.replace(/\D/g,'')})} placeholder="00000000" disabled={!!editData}/></div>
+                <div><label>Contraseña</label><input type="password" value={f.password} onChange={e=>setF({...f,password:e.target.value})} placeholder="****"/></div>
+            </div>
+
+            <label>Obra Asignada</label>
+            <select value={f.obra} onChange={e=>setF({...f,obra:e.target.value})} style={{marginBottom:35}}>
+                <option value="">Seleccionar obra...</option>
+                {empresas.map(e => <option key={e.id} value={e.nombre}>{e.nombre}</option>)}
+            </select>
+
+            <div style={{display:'flex', gap:15}}>
+                <button className="btn-secondary" onClick={onBack} style={{flex:1}}>CANCELAR</button>
+                <button className="btn-primary" onClick={save} disabled={busy} style={{flex:1}}>{busy ? <i className="fas fa-circle-notch spin"></i> : (editData ? "GUARDAR" : "CREAR")}</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function TabRegistro({user, empresas, onDone, showToast}){
+      const [f,setF]=useState({fecha:new Date().toISOString().split("T")[0],desde:"",lugar:"",empIdx:"",desc:"",monto:""});
+      const [busy,setBusy]=useState(false);
+      const save = async () => { if(!f.empIdx || !f.monto) return showToast("Faltan datos", "error"); setBusy(true); const emp = empresas[parseInt(f.empIdx)]; const { error } = await supabaseClient.from('viajes').insert([{ perfilid:user.id, fecha:f.fecha, descripcion:f.desc.toUpperCase(), empresa:emp.nombre, desde:f.desde.toUpperCase(), lugar:f.lugar.toUpperCase(), monto:parseFloat(f.monto)||0 }]); if(error) showToast(error.message, "error"); else { showToast("Viaje registrado"); setF({...f,monto:"",lugar:"",desc:"",desde:"",fecha:new Date().toISOString().split("T")[0]}); onDone(); } setBusy(false); };
+      return ( 
+        <div className="card">
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(300px, 1fr))",gap:60}}>
+                <div>
+                    <label>Fecha</label><input type="date" value={f.fecha} onChange={e=>setF({...f,fecha:e.target.value})}/>
+                    <label style={{marginTop:20}}>Proyecto</label><select value={f.empIdx} onChange={e=>setF({...f,empIdx:e.target.value})}><option value="">Seleccionar...</option>{empresas.map((e,i)=><option key={i} value={i}>{e.nombre}</option>)}</select>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15, marginTop:20}}>
+                        <div><label>Origen</label><input list="distritos" value={f.desde} onChange={e=>setF({...f,desde:e.target.value})}/></div>
+                        <div><label>Destino</label><input list="distritos" value={f.lugar} onChange={e=>setF({...f,lugar:e.target.value})}/></div>
+                    </div>
+                </div>
+                <div>
+                    <label>Motivo / Descripción</label><input value={f.desc} onChange={e=>setF({...f,desc:e.target.value})}/>
+                    <label style={{marginTop:20}}>Monto (S/)</label><input type="number" value={f.monto} onChange={e=>setF({...f,monto:e.target.value})} style={{fontSize:30, fontWeight:900}}/>
+                    <button className="btn-primary" style={{marginTop:30}} onClick={save} disabled={busy}>{busy ? <i className="fas fa-circle-notch spin"></i> : "REGISTRAR VIAJE"}</button>
+                </div>
+            </div>
+        </div> 
+      );
+    }
+
+    function TabAdmin({onReload, perfiles, setPerfiles, empresas, showToast, onAdd, onEdit}){
+        const togglePerm = async (id, field, currentVal) => { 
+            // 1. Actualización Optimista (Instantánea en pantalla)
+            const newStatus = !currentVal;
+            const updatedPerfiles = perfiles.map(p => p.id === id ? { ...p, [field]: newStatus } : p);
+            setPerfiles(updatedPerfiles);
+            
+            // 2. Guardado en segundo plano
+            const { error } = await supabaseClient.from('perfiles').update({[field]: newStatus}).eq('id', id);
+            if(error) {
+                if (error.message && error.message.includes('column') && error.message.includes('does not exist')) {
+                    showToast("Error: Faltan columnas en Supabase. Ejecuta el script SQL.", "error");
+                } else {
+                    showToast("Error al sincronizar: " + error.message, "error");
+                }
+                onReload(); // Revertimos si falla
+            } else {
+                showToast("Permiso actualizado");
+            }
+        };
+        const deleteUser = async (id, name) => { 
+            if(confirm(`¿Eliminar permanentemente a ${name} del sistema? (Esto también borrará todos sus registros de pasajes/movilidades)`)) { 
+                await supabaseClient.from('viajes').delete().eq('perfilid', id);
+                const { error } = await supabaseClient.from('perfiles').delete().eq('id', id); 
+                if (error) {
+                    showToast("No se pudo eliminar: " + error.message, "error");
+                } else {
+                    showToast("Usuario eliminado con éxito", "success"); 
+                    onReload(); 
+                }
+            } 
+        };
+        return (
+            <div className="card">
+                <div style={{display:'flex', justifyContent:'space-between', marginBottom:30, alignItems:'center'}}>
+                    <label style={{margin:0}}>ADMINISTRACIÓN DE USUARIOS</label>
+                    <button className="btn-primary" style={{padding:'10px 20px', fontSize:11, width:'auto'}} onClick={onAdd}><i className="fas fa-user-plus" style={{marginRight:8}}></i> NUEVO USUARIO</button>
+                </div>
+                <div style={{overflowY:'auto', maxHeight:500}}>
+                    <table style={{width:'100%', borderCollapse:'collapse'}}>
+                        <thead><tr style={{fontSize:10, color:'#94a3b8', textAlign:'left'}}><th style={{padding:10}}>USUARIO</th><th style={{padding:10}}>OBRA</th><th style={{padding:10, textAlign:'center'}}>PERMISOS</th><th style={{padding:10, textAlign:'center'}}>ACCIONES</th></tr></thead>
+                        <tbody>
+                            {perfiles.map(p => (
+                                <tr key={p.id} style={{borderBottom:'1px solid #f1f5f9'}}>
+                                    <td style={{padding:10}}><div><strong>{p.nombre}</strong></div><div style={{fontSize:10, color:'#94a3b8'}}>{p.cargo} | DNI: {p.nrodoc}</div></td>
+                                    <td style={{padding:10, fontSize:11, fontWeight:800}}>{p.obra || '-'}</td>
+                                    <td style={{padding:10}}>
+                                        <div style={{display:'flex', gap:5, justifyContent:'center'}}>
+                                            <button onClick={()=>togglePerm(p.id, 'perm_movilidades', p.perm_movilidades ?? true)} style={{padding:'4px 8px', borderRadius:6, border:'none', fontSize:9, fontWeight:900, background:(p.perm_movilidades ?? true)?'#ecfdf5':'#f1f5f9', color:(p.perm_movilidades ?? true)?'#10b981':'#94a3b8', cursor:'pointer'}}>MOV</button>
+                                            <button onClick={()=>togglePerm(p.id, 'perm_inventario', p.perm_inventario ?? true)} style={{padding:'4px 8px', borderRadius:6, border:'none', fontSize:9, fontWeight:900, background:(p.perm_inventario ?? true)?'#ecfdf5':'#f1f5f9', color:(p.perm_inventario ?? true)?'#10b981':'#94a3b8', cursor:'pointer'}}>INV</button>
+                                            <button onClick={()=>togglePerm(p.id, 'perm_personal', p.perm_personal ?? true)} style={{padding:'4px 8px', borderRadius:6, border:'none', fontSize:9, fontWeight:900, background:(p.perm_personal ?? true)?'#ecfdf5':'#f1f5f9', color:(p.perm_personal ?? true)?'#10b981':'#94a3b8', cursor:'pointer'}}>PERS</button>
+                                            <button onClick={()=>togglePerm(p.id, 'perm_gestion_obras', p.perm_gestion_obras ?? false)} style={{padding:'4px 8px', borderRadius:6, border:'none', fontSize:9, fontWeight:900, background:(p.perm_gestion_obras ?? false)?'#ecfdf5':'#f1f5f9', color:(p.perm_gestion_obras ?? false)?'#10b981':'#94a3b8', cursor:'pointer'}}>OBRA</button>
+                                            <button onClick={()=>togglePerm(p.id, 'perm_info', p.perm_info ?? true)} style={{padding:'4px 8px', borderRadius:6, border:'none', fontSize:9, fontWeight:900, background:(p.perm_info ?? true)?'#ecfdf5':'#f1f5f9', color:(p.perm_info ?? true)?'#10b981':'#94a3b8', cursor:'pointer'}}>INFO</button>
+                                            <button onClick={()=>togglePerm(p.id, 'perm_docs', p.perm_docs ?? true)} style={{padding:'4px 8px', borderRadius:6, border:'none', fontSize:9, fontWeight:900, background:(p.perm_docs ?? true)?'#ecfdf5':'#f1f5f9', color:(p.perm_docs ?? true)?'#10b981':'#94a3b8', cursor:'pointer'}}>DOCS</button>
+                                        </div>
+                                    </td>
+                                    <td style={{padding:10, textAlign:'center'}}>
+                                        <div style={{display:'flex', gap:10, justifyContent:'center'}}>
+                                            <button className="btn-icon" onClick={()=>onEdit(p)} style={{background:'#f1f5f9', color:'var(--secondary)'}}><i className="fas fa-edit"></i></button>
+                                            <button className="btn-icon btn-del" onClick={()=>deleteUser(p.id, p.nombre)}><i className="fas fa-trash-alt"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+    }
+
+    function TabHistorial({viajes, onReload, showToast}){
+        const del = async (id) => { if(confirm("¿Eliminar viaje?")) { await supabaseClient.from('viajes').delete().eq('id', id); onReload(); showToast("Viaje eliminado"); } };
+        const getWeek = (d) => { const dt = new Date(d); const oneJan = new Date(dt.getFullYear(),0,1); return Math.ceil((((dt - oneJan) / 86400000) + oneJan.getDay() + 1) / 7); };
+        const grouped = viajes.reduce((acc, v) => { const w = `SEMANA ${getWeek(v.fecha)} - ${new Date(v.fecha).getFullYear()}`; if(!acc[w]) acc[w]=[]; acc[w].push(v); return acc; }, {});
+        return (
+            <div>{Object.keys(grouped).map(week => (<div key={week} className="week-group"><div className="week-header"><div className="week-title"><i className="fas fa-calendar-week" style={{marginRight:10}}></i> {week}</div><div className="week-total">TOTAL: S/ {grouped[week].reduce((s,v)=>s+v.monto, 0).toFixed(2)}</div></div><table style={{width:'100%', borderCollapse:'collapse'}}><tbody>{grouped[week].map(v => (<tr key={v.id} className="hist-row"><td style={{padding:'20px 30px', width:140, fontWeight:800, fontSize:14, color: 'var(--primary)'}}>{v.fecha}</td><td style={{padding:20, fontWeight:600}}>{v.desde} <i className="fas fa-long-arrow-alt-right" style={{margin:'0 10px', color:'#cbd5e1'}}></i> {v.lugar}</td><td style={{padding:20, fontWeight:950, color:'var(--secondary)', width:130, textAlign:'right'}}>S/ {v.monto.toFixed(2)}</td><td style={{padding:20, width:60}}><button className="btn-icon btn-del" onClick={()=>del(v.id)}><i className="fas fa-trash-alt"></i></button></td></tr>))}</tbody></table></div>))}</div>
+        );
+    }
+
+    function TabInfo({data, isAdmin, onReload, showToast}){ 
+        const [edit, setEdit] = useState(null);
+        const [expandedCuentas, setExpandedCuentas] = useState({});
+        const copy = (text) => { navigator.clipboard.writeText(text); alert("Copiado: " + text); };
+        
+        const saveEdit = async (id, updated) => {
+            const { error } = await supabaseClient
+                .from('empresas_info')
+                .upsert({ 
+                    id: id || undefined, 
+                    empresa: edit.empresa,
+                    ...updated 
+                }, { onConflict: 'empresa' });
+
+            if(updated.proyectos) {
+                for(const p of updated.proyectos) {
+                    if(p.nombre) {
+                        const { data: existing } = await supabaseClient.from('empresas').select('id').ilike('nombre', p.nombre);
+                        if(!existing || existing.length === 0) {
+                            await supabaseClient.from('empresas').insert([{ nombre: p.nombre.toUpperCase(), codigo: p.nombre.substring(0,3).toUpperCase() }]);
+                        }
+                    }
+                }
+            }
+
+            if(error) {
+                console.error("Save Error:", error);
+                showToast("Error al guardar: " + error.message, "error");
+            } else { 
+                showToast("Información actualizada"); 
+                onReload(); 
+                setEdit(null); 
+            }
+        };
+
+        return (
+            <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(350px, 1fr))', gap:25}}>
+                {edit && (
+                    <div style={{position:'fixed', top:0, left:0, right:0, bottom:0, background:'rgba(0,0,0,0.5)', zIndex:999, display:'flex', alignItems:'center', justifyContent:'center', backdropFilter:'blur(5px)'}}>
+                        <div className="card" style={{width:500, padding:40}}>
+                            <h3 style={{marginBottom:20, fontWeight:900}}>EDITAR INFORMACIÓN</h3>
+                            <label>Dirección Fiscal</label>
+                            <input value={edit.dir_fiscal} onChange={e=>setEdit({...edit, dir_fiscal: e.target.value})} style={{marginBottom:15}}/>
+                            <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15, marginBottom:15}}>
+                                <div><label>RUC</label><input value={edit.ruc} onChange={e=>setEdit({...edit, ruc: e.target.value})}/></div>
+                                <div><label>Usuario SOL</label><input value={edit.sol_user} onChange={e=>setEdit({...edit, sol_user: e.target.value})}/></div>
+                            </div>
+                            <label>Clave SOL</label>
+                            <input value={edit.sol_pass} onChange={e=>setEdit({...edit, sol_pass: e.target.value})} style={{marginBottom:20}}/>
+                            
+                            <label style={{display:'flex', justifyContent:'space-between'}}>Proyectos y Obras <button onClick={()=>setEdit({...edit, proyectos: [...(edit.proyectos||[]), {nombre:'', dir:''}]})} style={{background:'none', border:'none', color:'var(--primary)', cursor:'pointer', fontWeight:900, fontSize:11}}><i className="fas fa-plus-circle"></i> Agregar Proyecto</button></label>
+                            <div style={{maxHeight: 180, overflowY: 'auto', marginBottom: 30, paddingRight: 5}}>
+                                {(edit.proyectos || []).map((p, i) => (
+                                    <div key={i} style={{display:'flex', gap:10, marginBottom:10, background:'#f8fafc', padding:10, borderRadius:8}}>
+                                        <div style={{flex:1}}>
+                                            <input value={p.nombre} onChange={e=>{const np=[...edit.proyectos]; np[i].nombre=e.target.value.toUpperCase(); setEdit({...edit, proyectos: np});}} placeholder="Nombre Obra" style={{marginBottom:5, padding:8, fontSize:11}}/>
+                                            <input value={p.dir} onChange={e=>{const np=[...edit.proyectos]; np[i].dir=e.target.value.toUpperCase(); setEdit({...edit, proyectos: np});}} placeholder="Dirección" style={{padding:8, fontSize:11}}/>
+                                        </div>
+                                        <button onClick={()=>{const np=edit.proyectos.filter((_,idx)=>idx!==i); setEdit({...edit, proyectos: np});}} style={{background:'#ffe4e6', border:'none', color:'#e11d48', borderRadius:8, width:35, cursor:'pointer'}} title="Eliminar proyecto"><i className="fas fa-trash"></i></button>
+                                    </div>
+                                ))}
+                                {(!edit.proyectos || edit.proyectos.length === 0) && <div style={{fontSize:11, color:'#94a3b8', fontStyle:'italic'}}>Sin proyectos registrados</div>}
+                            </div>
+
+                            <div style={{display:'flex', gap:15}}>
+                                <button className="btn-secondary" onClick={()=>setEdit(null)}>CANCELAR</button>
+                                <button className="btn-primary" onClick={()=>saveEdit(edit.id, {dir_fiscal: edit.dir_fiscal, ruc: edit.ruc, sol_user: edit.sol_user, sol_pass: edit.sol_pass, proyectos: edit.proyectos})}>GUARDAR CAMBIOS</button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {data.map((d, i) => (
+                    <div key={i} className="card" style={{padding:25}}>
+                        <div style={{borderBottom:'1px solid #f1f5f9', paddingBottom:15, marginBottom:15, position:'relative'}}>
+                            <div style={{fontSize:15, fontWeight:900, color:'var(--secondary)'}}>{d.empresa}</div>
+                            {isAdmin && <button onClick={()=>setEdit(d)} style={{position:'absolute', top:0, right:0, background:'none', border:'none', color:'var(--primary)', cursor:'pointer', fontSize:12}}><i className="fas fa-edit"></i> Editar</button>}
+                            <div style={{display:'flex', alignItems:'center', gap:10, marginTop:8}}>
+                                <div style={{fontSize:14, fontWeight:800, color:'var(--primary)'}}>RUC: {d.ruc}</div>
+                                <button onClick={(e) => { copy(d.ruc); }} style={{background:'#f1f5f9', border:'none', borderRadius:8, width:28, height:28, cursor:'pointer', color:'#64748b', transition:'0.2s'}} title="Copiar RUC"><i className="far fa-copy"></i></button>
+                            </div>
+                            <div style={{fontSize:11, color:'#64748b', marginTop:10, padding:10, background:'#fafafa', borderRadius:10, border:'1px solid #f1f5f9'}}>
+                                <label style={{fontSize:9, marginBottom:4, color:'#94a3b8'}}>DIRECCIÓN FISCAL</label>
+                                <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:10}}>
+                                    <div style={{fontWeight:600, fontSize:10}}>{d.dir_fiscal}</div>
+                                    <button onClick={(e) => { copy(d.dir_fiscal); }} style={{background:'none', border:'none', cursor:'pointer', color:'#94a3b8', fontSize:10}}><i className="far fa-copy"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style={{background:'rgba(155, 27, 48, 0.03)', padding:15, borderRadius:15, marginBottom:20, border:'1px dashed rgba(155, 27, 48, 0.2)'}}>
+                            <div style={{fontSize:10, fontWeight:900, color:'var(--primary)', marginBottom:10, letterSpacing:1}}>ACCESO CLAVE SOL</div>
+                            <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10}}>
+                                <div>
+                                    <label style={{fontSize:9, marginBottom:2}}>USUARIO</label>
+                                    <div style={{display:'flex', alignItems:'center', gap:5}}>
+                                        <span style={{fontSize:12, fontWeight:800, fontFamily:'monospace'}}>{d.sol_user}</span>
+                                        <button onClick={() => copy(d.sol_user)} style={{background:'none', border:'none', cursor:'pointer', color:'#94a3b8', fontSize:10}}><i className="far fa-copy"></i></button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label style={{fontSize:9, marginBottom:2}}>CONTRASEÑA</label>
+                                    <div style={{display:'flex', alignItems:'center', gap:5}}>
+                                        <span style={{fontSize:12, fontWeight:800, fontFamily:'monospace'}}>{d.sol_pass}</span>
+                                        <button onClick={() => copy(d.sol_pass)} style={{background:'none', border:'none', cursor:'pointer', color:'#94a3b8', fontSize:10}}><i className="far fa-copy"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style={{fontSize:10, fontWeight:900, color:'#94a3b8', marginBottom:10}}>PROYECTOS Y DIRECCIONES</label>
+                            {(!d.proyectos || d.proyectos.length === 0) && <div style={{fontSize:11, color:'#94a3b8', fontStyle:'italic'}}>Sin proyectos registrados</div>}
+                            {(d.proyectos || []).map((p, j) => (
+                                <div key={j} style={{background:'#f8fafc', padding:15, borderRadius:12, marginBottom:10}}>
+                                    <div style={{fontSize:12, fontWeight:800, color:'#1e293b', marginBottom:5}}>{p.nombre}</div>
+                                    <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:10}}>
+                                        <div style={{fontSize:11, color:'#64748b', lineHeight:1.4, flex:1}}>{p.dir}</div>
+                                        <button onClick={(e) => { copy(p.dir); }} style={{background:'#fff', border:'1px solid #e2e8f0', borderRadius:8, minWidth:28, height:28, cursor:'pointer', color:'#64748b', transition:'0.2s'}} title="Copiar Dirección"><i className="far fa-copy"></i></button>
+                                    </div>
+                                </div>
+                            ))}
+                            {(() => {
+                                const cuentas = typeof CUENTAS_DATA !== 'undefined' ? CUENTAS_DATA.filter(c => c.ruc === d.ruc) : [];
+                                if (cuentas.length === 0) return null;
+                                return (
+                                    <div style={{marginTop: 20}}>
+                                        <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer', marginBottom:10}} onClick={() => setExpandedCuentas(prev => ({...prev, [d.ruc]: !prev[d.ruc]}))}>
+                                            <label style={{fontSize:10, fontWeight:900, color:'#94a3b8', margin:0, cursor:'pointer'}}>CUENTAS BANCARIAS ({cuentas.length})</label>
+                                            <i className={`fas fa-chevron-${expandedCuentas[d.ruc] ? 'up' : 'down'}`} style={{color:'#94a3b8', fontSize:12}}></i>
+                                        </div>
+                                        {expandedCuentas[d.ruc] && (
+                                        <div style={{display:'flex', flexDirection:'column', gap:8}}>
+                                        {cuentas.map((c, k) => (
+                                            <div key={k} style={{background:'#f1f5f9', padding:12, borderRadius:12, display:'flex', flexDirection:'column', gap:5}}>
+                                                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+                                                    <span style={{fontSize:11, fontWeight:800, color:'var(--secondary)'}}>{c.banco} - {c.moneda} ({c.tipo})</span>
+                                                    <button onClick={() => copy(c.cuenta)} style={{background:'none', border:'none', cursor:'pointer', color:'#64748b', fontSize:11}} title="Copiar N° Cuenta"><i className="far fa-copy"></i> Copiar</button>
+                                                </div>
+                                                <div style={{fontSize:12, fontWeight:700, color:'#334155'}}>{c.cuenta}</div>
+                                                {c.cci && <div style={{fontSize:10, color:'#64748b', marginTop:3}}>CCI: {c.cci}</div>}
+                                            </div>
+                                        ))}
+                                        </div>
+                                        )}
+                                    </div>
+                                );
+                            })()}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
+    function TabDocumentos({user, empresas, showToast, isAdmin}) {
+        const canAccessAllDocs = isAdmin || (user && user.obra && user.obra.toUpperCase() === 'OFICINA');
+        const [docs, setDocs] = useState([]);
+        const [f, setF] = useState({
+            obra: canAccessAllDocs ? "" : (user.obra || ""),
+            tipo: "LICENCIAS Y PERMISOS",
+            otro_tipo: "",
+            nombreDoc: "",
+            desde: "",
+            hasta: "",
+            archivo: null
+        });
+        const [uploading, setUploading] = useState(false);
+        const [loading, setLoading] = useState(false);
+
+        const loadDocs = async () => {
+            setLoading(true);
+            let list = [];
+            const obrasToFetch = canAccessAllDocs ? empresas.map(e => e.nombre) : (user.obra ? [user.obra] : []);
+            
+            for (const obraName of obrasToFetch) {
+                try {
+                    const { data: folderData, error: folderError } = await supabaseClient.storage.from('documentos-obra').list(obraName.toUpperCase(), { limit: 100 });
+                    if (folderData && !folderError) {
+                        const tipos = folderData.filter(fold => !fold.metadata).map(fold => fold.name); 
+                        if(!tipos.includes("LICENCIAS Y PERMISOS")) tipos.push("LICENCIAS Y PERMISOS");
+                        
+                        for (const tipo of tipos) {
+                            const path = `${obraName.toUpperCase()}/${tipo}`;
+                            const { data, error } = await supabaseClient.storage.from('documentos-obra').list(path, { limit: 100 });
+                            if (data && !error) {
+                                data.forEach(item => {
+                                    if (item.metadata && item.metadata.size > 0 && item.name !== '.emptyFolderPlaceholder') {
+                                        const fileUrl = supabaseClient.storage.from('documentos-obra').getPublicUrl(`${path}/${item.name}`).data.publicUrl;
+                                        
+                                        const match = item.name.match(/^\d+_VIG_(.*)_AL_([^_]+)_(.*)/);
+                                        let desde = "-";
+                                        let hasta = "-";
+                                        let cleanName = item.name;
+                                        
+                                        if (match) {
+                                            desde = match[1];
+                                            hasta = match[2];
+                                            cleanName = match[3];
+                                        } else {
+                                            const simpleMatch = item.name.match(/^\d+_(.*)/);
+                                            if (simpleMatch) {
+                                                cleanName = simpleMatch[1];
+                                            }
+                                        }
+
+                                        list.push({
+                                            id: item.id || item.name,
+                                            obra: obraName,
+                                            tipo: tipo,
+                                            desde: desde,
+                                            hasta: hasta,
+                                            url: fileUrl,
+                                            nombre_archivo: cleanName,
+                                            raw_name: item.name,
+                                            fecha_subida: item.created_at ? item.created_at.split('T')[0] : "-"
+                                        });
+                                    }
+                                });
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.error("Error loading docs for", obraName, e);
+                }
+            }
+            list.sort((a,b) => b.fecha_subida.localeCompare(a.fecha_subida));
+            setDocs(list);
+            setLoading(false);
+        };
+
+        useEffect(() => {
+            loadDocs();
+        }, []);
+
+        const handleUpload = async () => {
+            if(!f.obra || !f.archivo) return showToast("Faltan datos o archivo", "error");
+            const finalTipo = f.tipo === "OTROS" ? f.otro_tipo.toUpperCase() : f.tipo;
+            if(!finalTipo) return showToast("Debes especificar el tipo de documento", "error");
+
+            setUploading(true);
+            try {
+                const fileExt = f.archivo.name.split('.').pop();
+                const timestamp = Date.now();
+                const cleanOriginalName = f.archivo.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+                const cleanNombreDoc = f.nombreDoc ? f.nombreDoc.replace(/[^a-zA-Z0-9.-]/g, '_').toUpperCase() + "_" : "";
+                
+                const desdeStr = f.desde || "NA";
+                const hastaStr = f.hasta || "NA";
+                const fileName = `${timestamp}_VIG_${desdeStr}_AL_${hastaStr}_${cleanNombreDoc}${cleanOriginalName}`;
+                const filePath = `${f.obra.toUpperCase()}/${finalTipo}/${fileName}`;
+                
+                const { error: uploadError } = await supabaseClient.storage.from('documentos-obra').upload(filePath, f.archivo);
+                
+                if (uploadError) throw uploadError;
+                
+                showToast("Documento subido con éxito", "success");
+                setF({
+                    obra: canAccessAllDocs ? "" : (user.obra || ""),
+                    tipo: "LICENCIAS Y PERMISOS",
+                    otro_tipo: "",
+                    nombreDoc: "",
+                    desde: "",
+                    hasta: "",
+                    archivo: null
+                });
+                document.getElementById('file-upload').value = "";
+                loadDocs();
+            } catch (err) {
+                console.error(err);
+                showToast("Error al subir archivo. Verifica permisos de Storage.", "error");
+            } finally {
+                setUploading(false);
+            }
+        };
+
+        const handleDelete = async (obraName, tipo, fileName) => {
+            if (confirm(`¿Eliminar permanentemente el archivo "${fileName}"?`)) {
+                const filePath = `${obraName.toUpperCase()}/${tipo}/${fileName}`;
+                const { error } = await supabaseClient.storage.from('documentos-obra').remove([filePath]);
+                if (error) {
+                    showToast("Error al eliminar archivo", "error");
+                } else {
+                    showToast("Archivo eliminado con éxito");
+                    loadDocs();
+                }
+            }
+        };
+
+        return (
+            <div>
+                <div className="card" style={{marginBottom: 30}}>
+                    <h3 style={{marginBottom: 20, color: 'var(--primary)', fontWeight: 900}}><i className="fas fa-file-upload"></i> SUBIR NUEVO DOCUMENTO</h3>
+                    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20}}>
+                        <div>
+                            <label>Obra / Proyecto</label>
+                            <select value={f.obra} onChange={e=>setF({...f, obra: e.target.value})} disabled={!canAccessAllDocs}>
+                                {!canAccessAllDocs ? (
+                                    <option value={user.obra || ""}>{user.obra || "SIN OBRA ASIGNADA"}</option>
+                                ) : (
+                                    <>
+                                        <option value="">Seleccionar obra...</option>
+                                        {empresas.map((e,i) => <option key={i} value={e.nombre}>{e.nombre}</option>)}
+                                    </>
+                                )}
+                            </select>
+                        </div>
+                        <div>
+                            <label>Tipo de Documento</label>
+                            <select value={f.tipo} onChange={e=>setF({...f, tipo: e.target.value})}>
+                                <option value="LICENCIAS Y PERMISOS">LICENCIAS Y PERMISOS</option>
+                                <option value="FACTIBILIDADES">FACTIBILIDADES</option>
+                                <option value="CARTA MUNICIPAL">CARTA MUNICIPAL</option>
+                                <option value="OTROS">OTROS (Escribir...)</option>
+                            </select>
+                            {f.tipo === "OTROS" && (
+                                <input placeholder="Escribe el tipo de documento..." style={{marginTop: 10}} value={f.otro_tipo} onChange={e=>setF({...f, otro_tipo: e.target.value})} />
+                            )}
+                        </div>
+                        <div>
+                            <label>Nombre del Documento</label>
+                            <input type="text" placeholder="Ej: Carta a Defensa Civil..." value={f.nombreDoc} onChange={e=>setF({...f, nombreDoc: e.target.value.toUpperCase()})} />
+                        </div>
+                        <div>
+                            <label>Vigencia (Desde) - Opcional</label>
+                            <input type="date" value={f.desde} onChange={e=>setF({...f, desde: e.target.value})} />
+                        </div>
+                        <div>
+                            <label>Vigencia (Hasta) - Opcional</label>
+                            <input type="date" value={f.hasta} onChange={e=>setF({...f, hasta: e.target.value})} />
+                        </div>
+                        <div style={{gridColumn: 'span 2'}}>
+                            <label>Archivo (PDF, Imágenes)</label>
+                            <input id="file-upload" type="file" onChange={e=>setF({...f, archivo: e.target.files[0]})} style={{padding: '12px'}}/>
+                        </div>
+                    </div>
+                    <div style={{marginTop: 30}}>
+                        <button className="btn-primary" style={{width: '100%'}} onClick={handleUpload} disabled={uploading}>
+                            {uploading ? <i className="fas fa-circle-notch spin"></i> : <><i className="fas fa-cloud-upload-alt"></i> GUARDAR DOCUMENTO</>}
+                        </button>
+                    </div>
+                </div>
+
+                <div className="card">
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20}}>
+                        <h3 style={{margin: 0, color: 'var(--secondary)', fontWeight: 900}}><i className="fas fa-list"></i> DOCUMENTOS REGISTRADOS</h3>
+                        <button className="btn-secondary" style={{padding: '5px 15px', fontSize: 11, width: 'auto'}} onClick={loadDocs} disabled={loading}>
+                            {loading ? <i className="fas fa-circle-notch spin"></i> : <><i className="fas fa-sync-alt"></i> ACTUALIZAR</>}
+                        </button>
+                    </div>
+                    
+                    {loading && docs.length === 0 ? (
+                        <p style={{color: '#94a3b8', fontSize: 13, fontStyle: 'italic', textAlign: 'center', padding: 20}}><i className="fas fa-circle-notch spin" style={{marginRight: 8}}></i> Cargando documentos...</p>
+                    ) : docs.length === 0 ? (
+                        <p style={{color: '#94a3b8', fontSize: 13, fontStyle: 'italic', textAlign: 'center', padding: 20}}>No se encontraron documentos.</p>
+                    ) : (
+                        <div style={{overflowX: 'auto', overflowY: 'auto', maxHeight: 400}}>
+                            <table style={{width: '100%', borderCollapse: 'collapse', fontSize: 12}}>
+                                <thead style={{background: '#f8fafc', position: 'sticky', top: 0, zIndex: 10}}>
+                                    <tr>
+                                        <th style={{padding: 12, textAlign: 'left'}}>Obra</th>
+                                        <th style={{padding: 12, textAlign: 'left'}}>Tipo</th>
+                                        <th style={{padding: 12, textAlign: 'left'}}>Vigencia</th>
+                                        <th style={{padding: 12, textAlign: 'left'}}>Archivo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {docs.map(d => (
+                                        <tr key={d.id} style={{borderBottom: '1px solid #f1f5f9'}}>
+                                            <td style={{padding: 12, fontWeight: 800, color: 'var(--primary)'}}>{d.obra}</td>
+                                            <td style={{padding: 12, fontWeight: 700}}>{d.tipo}</td>
+                                            <td style={{padding: 12}}>{d.desde} <i className="fas fa-arrow-right" style={{color: '#cbd5e1', margin: '0 5px'}}></i> {d.hasta}</td>
+                                            <td style={{padding: 12}}>
+                                                <div style={{display: 'flex', alignItems: 'center', gap: 15, justifyContent: 'space-between'}}>
+                                                    <a href={d.url} target="_blank" rel="noreferrer" style={{color: '#10b981', textDecoration: 'none', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 5}}>
+                                                        <i className="fas fa-file-download"></i> {d.nombre_archivo}
+                                                    </a>
+                                                    {isAdmin && (
+                                                        <button className="btn-icon btn-del" onClick={()=>handleDelete(d.obra, d.tipo, d.raw_name)} style={{color:'#94a3b8', padding:0, border:'none', background:'none', cursor:'pointer'}} title="Eliminar Documento">
+                                                            <i className="fas fa-trash-alt"></i>
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    function TabInicio({ user, empresas, personal, infoData, setMainTab, isAdmin }) {
+        const stats = [
+            { icon: 'fas fa-building', title: 'Obras y Proyectos', value: empresas.length || 0, color: '#3b82f6' },
+            { icon: 'fas fa-hard-hat', title: 'Personal Registrado', value: personal.length || 0, color: '#f59e0b' },
+            { icon: 'fas fa-file-contract', title: 'Empresas Info', value: infoData.length || 0, color: '#10b981' },
+            { icon: 'fas fa-folder-open', title: 'Docs Legales', value: 'Activo', color: '#8b5cf6' }
+        ];
+
+        return (
+            <div style={{animation: 'fadeIn 0.5s ease-out', maxWidth: 1200, margin: '0 auto'}}>
+                <div style={{
+                    position: 'relative', overflow: 'hidden', borderRadius: 20, padding: 50, marginBottom: 30,
+                    background: 'url(https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop) center/cover',
+                    color: '#fff', boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
+                }}>
+                    <div style={{position:'absolute', top:0, left:0, right:0, bottom:0, background: 'linear-gradient(90deg, rgba(30,41,59,0.95) 0%, rgba(155,27,48,0.85) 100%)', zIndex: 1}}></div>
+                    <div style={{position: 'relative', zIndex: 2}}>
+                        <div style={{fontSize: 14, fontWeight: 800, color: '#cbd5e1', letterSpacing: 2, marginBottom: 10, textTransform: 'uppercase'}}>
+                            URBALIMA CLOUD • ENTERPRISE
+                        </div>
+                        <h1 style={{fontSize: 38, fontWeight: 900, marginBottom: 15, lineHeight: 1.2}}>
+                            Hola, <span style={{color: '#f87171'}}>{user.nombre}</span>
+                        </h1>
+                        <p style={{fontSize: 16, fontWeight: 300, opacity: 0.9, maxWidth: 600, lineHeight: 1.6}}>
+                            Más de 50 años dejando huella con cada proyecto.<br/>Aquí tienes el control centralizado de todas las operaciones administrativas y logísticas.
+                        </p>
+                    </div>
+                </div>
+
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20, marginBottom: 40}}>
+                    {stats.map((s, i) => (
+                        <div key={i} className="card" style={{padding: 25, display: 'flex', alignItems: 'center', gap: 20, transition: 'transform 0.2s', cursor: 'pointer'}} onMouseEnter={e=>e.currentTarget.style.transform='translateY(-5px)'} onMouseLeave={e=>e.currentTarget.style.transform='none'}>
+                            <div style={{width: 60, height: 60, borderRadius: 15, background: `${s.color}15`, color: s.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24}}>
+                                <i className={s.icon}></i>
+                            </div>
+                            <div>
+                                <div style={{fontSize: 32, fontWeight: 900, color: 'var(--secondary)', lineHeight: 1}}>{s.value}</div>
+                                <div style={{fontSize: 11, fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', marginTop: 5}}>{s.title}</div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <h3 style={{fontSize: 16, fontWeight: 900, color: 'var(--secondary)', marginBottom: 20, letterSpacing: 1}}><i className="fas fa-bolt" style={{color: '#f59e0b', marginRight: 10}}></i> ACCESOS RÁPIDOS</h3>
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 20}}>
+                    {(isAdmin || (user.perm_gestion_obras ?? false)) && (
+                        <div className="card" onClick={() => setMainTab('gestion_obras')} style={{padding: 30, cursor: 'pointer', textAlign: 'center', borderTop: '4px solid #9b1b30', transition: 'all 0.2s'}} onMouseEnter={e=>{e.currentTarget.style.transform='scale(1.02)'; e.currentTarget.style.boxShadow='0 15px 30px rgba(155,27,48,0.1)'}} onMouseLeave={e=>{e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='0 4px 15px rgba(0,0,0,0.05)'}}>
+                            <i className="fas fa-tasks" style={{fontSize: 40, color: '#9b1b30', marginBottom: 15}}></i>
+                            <h4 style={{fontSize: 16, fontWeight: 900, marginBottom: 5}}>Gestión de Obras</h4>
+                            <p style={{fontSize: 12, color: '#94a3b8', lineHeight: 1.4}}>Checklist y trámites de inicio</p>
+                        </div>
+                    )}
+                    {(isAdmin || (user.perm_personal ?? true)) && (
+                        <div className="card" onClick={() => setMainTab('personal')} style={{padding: 30, cursor: 'pointer', textAlign: 'center', borderTop: '4px solid #3b82f6', transition: 'all 0.2s'}} onMouseEnter={e=>{e.currentTarget.style.transform='scale(1.02)'; e.currentTarget.style.boxShadow='0 15px 30px rgba(59,130,246,0.1)'}} onMouseLeave={e=>{e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='0 4px 15px rgba(0,0,0,0.05)'}}>
+                            <i className="fas fa-users" style={{fontSize: 40, color: '#3b82f6', marginBottom: 15}}></i>
+                            <h4 style={{fontSize: 16, fontWeight: 900, marginBottom: 5}}>Personal de Obra</h4>
+                            <p style={{fontSize: 12, color: '#94a3b8', lineHeight: 1.4}}>Control y traslados de personal</p>
+                        </div>
+                    )}
+                    {(isAdmin || (user.perm_inventario ?? true)) && (
+                        <div className="card" onClick={() => setMainTab('inventario')} style={{padding: 30, cursor: 'pointer', textAlign: 'center', borderTop: '4px solid #10b981', transition: 'all 0.2s'}} onMouseEnter={e=>{e.currentTarget.style.transform='scale(1.02)'; e.currentTarget.style.boxShadow='0 15px 30px rgba(16,185,129,0.1)'}} onMouseLeave={e=>{e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='0 4px 15px rgba(0,0,0,0.05)'}}>
+                            <i className="fas fa-boxes" style={{fontSize: 40, color: '#10b981', marginBottom: 15}}></i>
+                            <h4 style={{fontSize: 16, fontWeight: 900, marginBottom: 5}}>Inventario</h4>
+                            <p style={{fontSize: 12, color: '#94a3b8', lineHeight: 1.4}}>Herramientas y equipamiento</p>
+                        </div>
+                    )}
+                    {(isAdmin || (user.perm_docs ?? true)) && (
+                        <div className="card" onClick={() => setMainTab('docs_legales')} style={{padding: 30, cursor: 'pointer', textAlign: 'center', borderTop: '4px solid #8b5cf6', transition: 'all 0.2s'}} onMouseEnter={e=>{e.currentTarget.style.transform='scale(1.02)'; e.currentTarget.style.boxShadow='0 15px 30px rgba(139,92,246,0.1)'}} onMouseLeave={e=>{e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='0 4px 15px rgba(0,0,0,0.05)'}}>
+                            <i className="fas fa-folder-open" style={{fontSize: 40, color: '#8b5cf6', marginBottom: 15}}></i>
+                            <h4 style={{fontSize: 16, fontWeight: 900, marginBottom: 5}}>Docs. de Obra</h4>
+                            <p style={{fontSize: 12, color: '#94a3b8', lineHeight: 1.4}}>Licencias y factibilidades</p>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    function TabReporte({viajes, user}){ 
+        const download = () => {
+            try {
+                const wb = XLSX.utils.book_new();
+                const header = ["FECHA", "PROYECTO", "MOTIVO / DESCRIPCIÓN", "ORIGEN", "DESTINO", "MONTO"];
+                const rows = viajes.map(v => [
+                    v.fecha, 
+                    v.empresa, 
+                    v.descripcion, 
+                    v.desde, 
+                    v.lugar, 
+                    parseFloat(v.monto)
+                ]);
+
+                const data = [ 
+                    ["REPORTE DE MOVILIDADES - URBALIMA CLOUD"], 
+                    [`COLABORADOR: ${user.nombre}`], 
+                    [`FECHA REPORTE: ${new Date().toLocaleDateString()}`], 
+                    [], 
+                    header, 
+                    ...rows 
+                ];
+
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                
+                // ESTILOS
+                const border = { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} };
+                const center = { horizontal: "center", vertical: "center" };
+                const redFill = { fgColor: { rgb: "9B1B30" } };
+                const whiteFont = { color: { rgb: "FFFFFF" }, bold: true };
+
+                // Combinar celdas del título
+                ws['!merges'] = [ { s:{r:0,c:0}, e:{r:0,c:5} }, { s:{r:1,c:0}, e:{r:1,c:5} }, { s:{r:2,c:0}, e:{r:2,c:5} } ];
+
+                // Estilo Título Principal
+                ws['A1'].s = { font:{bold:true, sz:16, color:{rgb:"9B1B30"}}, alignment:center };
+                ws['A2'].s = { font:{bold:true, sz:12}, alignment:center };
+                ws['A3'].s = { font:{sz:10, color:{rgb:"64748B"}}, alignment:center };
+
+                // Estilo Cabecera de Tabla (Fila 5)
+                for(let C = 0; C <= 5; C++) {
+                    const addr = XLSX.utils.encode_cell({r:4, c:C});
+                    if(ws[addr]) {
+                        ws[addr].s = { fill:redFill, font:whiteFont, alignment:center, border:border };
+                    }
+                }
+
+                // Estilo para los datos y bordes
+                const range = XLSX.utils.decode_range(ws['!ref']);
+                for(let R = 5; R <= range.e.r; R++) {
+                    for(let C = 0; C <= 5; C++) {
+                        const addr = XLSX.utils.encode_cell({r:R, c:C});
+                        if(ws[addr]) {
+                            ws[addr].s = { border: border, font:{sz:10}, alignment: (C === 5) ? {horizontal:"right", vertical:"center"} : {vertical:"center"} };
+                        }
+                    }
+                }
+
+                // Anchos de columna
+                ws['!cols'] = [{wch:15}, {wch:20}, {wch:40}, {wch:25}, {wch:25}, {wch:15}];
+
+                XLSX.utils.book_append_sheet(wb, ws, "Reporte_Movilidades");
+                XLSX.writeFile(wb, `MOVILIDADES_${user.nombre.replace(/\s+/g, '_')}.xlsx`);
+            } catch (err) {
+                console.error("Excel Movilidades Error:", err);
+            }
+        };
+        return (
+            <div className="card" style={{textAlign:'center', padding:60}}>
+                <i className="fas fa-file-excel" style={{fontSize:60, color:'#10b981', marginBottom:20}}></i>
+                <h2 style={{fontWeight:900, marginBottom:10}}>REPORTE DE MOVILIDADES</h2>
+                <p style={{color:'#64748b', marginBottom:30}}>Descarga el consolidado de tus viajes registrados en formato Excel.</p>
+                <button className="btn-primary" onClick={download} style={{maxWidth:300, margin:'0 auto'}}>DESCARGAR EXCEL</button>
+            </div>
+        );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root')); root.render(<App />);
+  </script>
+</body>
+</html>
